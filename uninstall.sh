@@ -3,8 +3,9 @@
 # which is an empty stub, this actually removes the install.
 # Keeps games, keys, firmware and saves.  Options: --yes | --purge
 
-if [ -x /userdata/system/switch-addon/bin/uninstall.sh ]; then
-  exec bash /userdata/system/switch-addon/bin/uninstall.sh "$@"
+ADDON_UNINSTALL="${SWA_USERDATA:-/userdata}/system/switch-addon/bin/uninstall.sh"
+if [ -x "$ADDON_UNINSTALL" ]; then
+  exec bash "$ADDON_UNINSTALL" "$@"
 fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
 if [ -f "$here/lib/uninstall.sh" ]; then
