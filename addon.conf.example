@@ -1,0 +1,19 @@
+# batocera-switch-addon settings: /userdata/system/switch-addon/addon.conf
+# Re-run "Switch Emulator Updater" (F1 or Ports) after changing emulator URLs.
+
+# Foclabroc's Switch pack version (a commit of github.com/foclabroc/New-batocera-switch).
+# The default is the commit this add-on was tested with. "main" = always latest.
+#PACK_REF="main"
+
+# Direct download overrides, for when an emulator project moves hosts.
+# Linux x86_64 .AppImage (Ryujinx also accepts a .tar.gz containing usr/bin/Ryujinx).
+EDEN_URL=""
+EDEN_PGO_URL=""
+EDEN_NIGHTLY_URL=""
+CITRON_URL=""
+RYUJINX_URL=""
+
+# Ryujinx builds Foclabroc mirrors: used if git.ryujinx.app can't be reached,
+# and (Steam Deck only) his pad-patched build.
+#RYUJINX_FALLBACK_URL="https://foclabroc.freeboxos.fr:55973/share/zmkgBds8BiTLW3fG/ryujinx-canary-1.3.351.tar.gz"
+#RYUJINX_STEAMDECK_URL="https://foclabroc.freeboxos.fr:55973/share/C_RhYyewjbV-1wMa/ryujinx-1.3.351-steamdeck.tar.gz"
