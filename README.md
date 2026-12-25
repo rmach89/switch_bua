@@ -148,8 +148,8 @@ bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--r
 
 ## Online play (Emuendo)
 
-[Emuendo](https://emuendo.duckdns.org/setup) is a private online server for Mario Kart 8 Deluxe, Super Smash Bros.
-Ultimate and Splatoon 2 through Ryujinx, run by its host for friends and family. It works by invite.
+[Emuendo](https://emuendo.duckdns.org/setup), made by **Klova5**, is a private online server for Mario Kart 8 Deluxe, Super Smash Bros.
+Ultimate and Splatoon 2 through Ryujinx, created and hosted by **Klova5** for friends and family. It works by invite.
 
 **Switch Manager > Online play (Emuendo)** runs Emuendo's own setup, downloaded from the Emuendo server each time so
 it is always the host's current one. Run it *On this screen* (needs a keyboard) or *From my phone* (it shows an
@@ -169,4 +169,5 @@ removes Emuendo as well. If the server can't be reached, a copy of `Emuendo-Setu
 
 Built on [Switch 2 for Batocera](https://github.com/rmach89/Switch-2-for-Batocera): the launcher hand-off, Switch
 Manager, controller and settings handling come from it. The emulators belong to their own projects.
-Emuendo and its setup belong to the Emuendo host; this add-on only runs that setup.
+Huge thanks to **Klova5** for Emuendo: the server, its Ryujinx build and its setup are his work, and online play
+here exists because of it. This add-on only runs his setup.

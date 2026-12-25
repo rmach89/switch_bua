@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Online play with Emuendo (emuendo.duckdns.org): Mario Kart 8 Deluxe, Smash Ultimate and Splatoon 2
-through Ryujinx, on a private server, by invite.
+"""Online play with Emuendo (emuendo.duckdns.org), by Klova5: Mario Kart 8 Deluxe, Smash Ultimate and Splatoon 2
+through Ryujinx, on a private server, by invite. Emuendo is Klova5's work: thank you, Klova5.
 
 Emuendo's own setup does the work (invites, its Ryujinx build, the server address, its background
 helper). It is fetched from the Emuendo server each time, so it stays as the host keeps it, and this

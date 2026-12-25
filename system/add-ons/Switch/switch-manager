@@ -777,7 +777,7 @@ def online_play():
     code, _ = yad("--width=720", "--button=Cancel:1", "--button=On this screen:0", "--button=From my phone:2",
                   "--text=<b>Online play (Emuendo)</b>\n\n"
                   "Play Mario Kart 8 Deluxe, Super Smash Bros. Ultimate and Splatoon 2 online with friends on a "
-                  "private Emuendo server, by invite.\n\n"
+                  "private Emuendo server, by invite. Emuendo is made by Klova5.\n\n"
                   "Emuendo's setup asks for your invite code (or requests one), adds the Ryujinx (Emuendo) build next "
                   "to your regular Ryujinx and starts its small background helper. Choose Ryujinx (Emuendo) for those "
                   "games in EmulationStation (Advanced game options > Emulator).\n\n"
