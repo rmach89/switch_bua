@@ -36,6 +36,11 @@ main() {
         return 0
     fi
 
+    if [[ -f "$DEST/switch-emuendo.py" ]] && [[ "$(USERDATA="$USERDATA" python3 "$DEST/switch-emuendo.py" --status 2>/dev/null)" == installed ]]; then
+        echo "[Uninstall] Removing online play (Emuendo)..."
+        USERDATA="$USERDATA" python3 "$DEST/switch-emuendo.py" --remove 2>&1 | sed 's/^/[Uninstall]   /'
+    fi
+
     echo "[Uninstall] Removing the Switch system from EmulationStation..."
     if grep -qs 'add-ons/Switch/' "$ES/es_systems_switch.cfg"; then
         rm -f "$ES/es_systems_switch.cfg" "$ES/es_features_switch.cfg"

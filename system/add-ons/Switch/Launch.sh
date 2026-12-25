@@ -105,7 +105,7 @@ case "$FAMILY" in
     ryujinx)
         ROOT="$(python3 "$HELPER" ryujinx-root "$BUILD")"
         mkdir -p "$ROOT"
-        export SWITCH_RYUJINX_CONFIG="$ROOT/Config.json" SWITCH_SETTINGS_STATE="settings-state-$(basename "$ROOT").json"
+        export SWITCH_RYUJINX_CONFIG="$ROOT/Config.json" SWITCH_SETTINGS_STATE="settings-state-$(basename "$ROOT").json" SWITCH_BUILD="$BUILD"
         log "Settings: $ROOT/Config.json"
         python3 "$ADDON_DIR/ryujinx-settings.py" "$ROM" || warn "Settings helper failed; continuing with the emulator's own."
         if [[ "$PADS" == emulator ]]; then

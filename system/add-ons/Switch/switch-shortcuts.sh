@@ -23,21 +23,30 @@ Categories=Game;batocera.linux;
 DESKTOP
     chmod +x "$APPS_USER/switch-$1.desktop"
 }
+# The emulator's own icon (taken from its download by switch.py), else the add-on's picture.
+icon() {   # icon <fallback name> <build...>
+    local fallback="$1" b found; shift
+    for b in "$@"; do
+        found="$(USERDATA="$USERDATA" SWITCH_ADDON_DIR="$DEST" python3 "$DEST/switch.py" icon "$b" 2>/dev/null)"
+        [[ -n "$found" ]] && { printf '%s' "$found"; return; }
+    done
+    printf '%s' "$ICONS/icon-$fallback.png"
+}
 have() { [[ -n "$(USERDATA="$USERDATA" SWITCH_ADDON_DIR="$DEST" python3 "$DEST/switch.py" executable "$1" 2>/dev/null)" ]]; }
 
 mkdir -p "$APPS_USER"
 rm -f "$APPS_USER"/switch-*.desktop
 if have eden || have eden_pgo || have eden_nightly; then
-    desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$ICONS/icon-eden.png"
+    desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$(icon eden eden eden_pgo eden_nightly)"
 fi
-have ryujinx    && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$ICONS/icon-ryujinx.png"
-have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$ICONS/icon-citron.png"
-have kenji_nx   && desktop kenji "Kenji-NX" "Open Kenji-NX" "$DEST/switch-open.sh kenji" "$ICONS/icon-kenji.png"
-have nxemu      && desktop nxemu "NxEmu" "Open NxEmu" "$DEST/switch-open.sh nxemu" "$ICONS/icon-nxemu.png"
-have sudachi    && desktop sudachi "Sudachi" "Open Sudachi" "$DEST/switch-open.sh sudachi" "$ICONS/icon-sudachi.png"
-have suyu       && desktop suyu "Suyu" "Open Suyu" "$DEST/switch-open.sh suyu" "$ICONS/icon-suyu.png"
+{ have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$(icon ryujinx ryujinx ryujinx_emuendo)"
+have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$(icon citron citron_neo)"
+have kenji_nx   && desktop kenji "Kenji-NX" "Open Kenji-NX" "$DEST/switch-open.sh kenji" "$(icon kenji kenji_nx)"
+have nxemu      && desktop nxemu "NxEmu" "Open NxEmu" "$DEST/switch-open.sh nxemu" "$(icon nxemu nxemu)"
+have sudachi    && desktop sudachi "Sudachi" "Open Sudachi" "$DEST/switch-open.sh sudachi" "$(icon sudachi sudachi)"
+have suyu       && desktop suyu "Suyu" "Open Suyu" "$DEST/switch-open.sh suyu" "$(icon suyu suyu)"
 if have yuzu || have yuzu_ea; then
-    desktop yuzu "Yuzu" "Open Yuzu (mainline or Early Access)" "$DEST/switch-open.sh yuzu" "$ICONS/icon-yuzu.png"
+    desktop yuzu "Yuzu" "Open Yuzu (mainline or Early Access)" "$DEST/switch-open.sh yuzu" "$(icon yuzu yuzu yuzu_ea)"
 fi
 desktop manager "Switch Manager" "Updates, settings and uninstall for Switch" "python3 $DEST/switch-manager" \
     "$ICONS/icon-manager.png"

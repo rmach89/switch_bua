@@ -58,6 +58,9 @@ VSYNC = {"on": [("vsync_mode", "Switch"), ("enable_vsync", True)],
 # Set on every start from EmulationStation
 FIXED = {"show_confirm_exit": False, "check_updates_on_start": False, "start_fullscreen": True,
          "hide_cursor": 2}
+# Ryujinx (Emuendo) plays online on the Emuendo server: guest internet on, normal (not LAN) multiplayer
+if os.environ.get("SWITCH_BUILD") == "ryujinx_emuendo":
+    FIXED.update({"enable_internet_access": True, "multiplayer_mode": 0})
 
 
 def es_settings(game):

@@ -770,6 +770,28 @@ def optional_emulators():
             show("Optional emulators", text + "\n\nRestart EmulationStation to choose them for your games.")
 
 
+def online_play():
+    """Emuendo: online Mario Kart 8 Deluxe, Smash Ultimate and Splatoon 2 through Ryujinx, by invite."""
+    on = subprocess.run([sys.executable, str(switch.HOME / "switch-emuendo.py"), "--status"], stdout=subprocess.PIPE,
+                        text=True, check=False).stdout.strip() == "installed"
+    code, _ = yad("--width=720", "--button=Cancel:1", "--button=On this screen:0", "--button=From my phone:2",
+                  "--text=<b>Online play (Emuendo)</b>\n\n"
+                  "Play Mario Kart 8 Deluxe, Super Smash Bros. Ultimate and Splatoon 2 online with friends on a "
+                  "private Emuendo server, by invite.\n\n"
+                  "Emuendo's setup asks for your invite code (or requests one), adds the Ryujinx (Emuendo) build next "
+                  "to your regular Ryujinx and starts its small background helper. Choose Ryujinx (Emuendo) for those "
+                  "games in EmulationStation (Advanced game options > Emulator).\n\n"
+                  + ("Online play is set up. Run the setup again to update, check and fix, change your name or "
+                     "remove it.\n\n" if on else "") +
+                  "<i>On this screen</i> needs a keyboard. <i>From my phone</i> shows an address to open on a phone "
+                  "or PC on the same network.")
+    if code not in (0, 2):
+        return
+    command = f"python3 {switch.HOME / 'switch-emuendo.py'}" + (" --wizard" if code == 2 else "")
+    subprocess.run(["bash", str(switch.HOME / "switch-terminal.sh"), "-c",
+                    command + '; echo; read -r -p "Press Enter to close..." _'], check=False)
+
+
 def uninstall():
     if not ask("Uninstall Switch?", "This removes the add-on, the Switch system in EmulationStation, the F1 shortcuts "
                "and the downloaded emulators.\n\nYour games, saves and the emulators' own settings are kept.",
@@ -796,6 +818,7 @@ SETTINGS = {
 ACTIONS = {
     "Update everything": update,
     "Optional emulators (Sudachi, Suyu, Yuzu)": optional_emulators,
+    "Online play (Emuendo)": online_play,
     "Check this computer": check,
     "Show the last game log": show_log,
     "Clear shader cache": shader_cache,

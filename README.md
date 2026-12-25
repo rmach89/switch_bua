@@ -108,7 +108,8 @@ NxEmu keeps its own.
 ## F1 menu
 
 **F1 > Applications** has one shortcut per installed emulator (Eden asks Stable, PGO or Nightly; Yuzu asks mainline
-or Early Access) and **Switch Manager**. Opening an emulator there uses the same folders as your games, for its own
+or Early Access; Ryujinx asks Ryujinx or Ryujinx (Emuendo) once online play is set up) and **Switch Manager**. Each
+shortcut shows the emulator's own icon, taken from its build. Opening an emulator there uses the same folders as your games, for its own
 settings or to install updates and DLC.
 
 Batocera rebuilds `/usr/share` at every boot, so a small service, `/userdata/system/services/switch`, links the
@@ -122,6 +123,7 @@ cancels, X closes, Y does the window's extra button.
 
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
 - **Optional emulators**: download or remove Sudachi, Suyu, Yuzu and Yuzu Early Access.
+- **Online play (Emuendo)**: see below.
 - **Check this computer**: CPU, graphics, memory, Batocera's launcher, installed emulators, the Switch system,
   games, saves, shortcuts and the boot service.
 - **Show the last game log**.
@@ -144,7 +146,27 @@ bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--r
 `updater.conf` in the add-on folder holds the channels, the daily update check and the sources; a direct link
 (`<build>_url=`) replaces a build's source, for when a project moves.
 
+## Online play (Emuendo)
+
+[Emuendo](https://emuendo.duckdns.org/setup) is a private online server for Mario Kart 8 Deluxe, Super Smash Bros.
+Ultimate and Splatoon 2 through Ryujinx, run by its host for friends and family. It works by invite.
+
+**Switch Manager > Online play (Emuendo)** runs Emuendo's own setup, downloaded from the Emuendo server each time so
+it is always the host's current one. Run it *On this screen* (needs a keyboard) or *From my phone* (it shows an
+address to open on a phone or PC on the same network). The setup:
+
+- asks for your invite code, or sends an invite request (name and email) for the host to approve;
+- installs the **Ryujinx (Emuendo)** build in `emulators/ryujinx_emuendo`, next to the regular Ryujinx, which keeps
+  updating as usual. Both use the same Ryujinx folder, so games, saves and settings are shared;
+- points that build at the server and starts Emuendo's small background helper (a Batocera service).
+
+In EmulationStation pick **Ryujinx (Emuendo)** for those games: *Advanced game options > Emulator > ryujinx_emuendo*.
+It starts with Ryujinx's guest internet access on. Run the setup again to update the build, refresh your access,
+check and fix, change your player name, send the host a problem report, or remove Emuendo. Uninstalling Switch
+removes Emuendo as well. If the server can't be reached, a copy of `Emuendo-Setup.py` in `/userdata/system` is used.
+
 ## Credits
 
 Built on [Switch 2 for Batocera](https://github.com/rmach89/Switch-2-for-Batocera): the launcher hand-off, Switch
 Manager, controller and settings handling come from it. The emulators belong to their own projects.
+Emuendo and its setup belong to the Emuendo host; this add-on only runs that setup.

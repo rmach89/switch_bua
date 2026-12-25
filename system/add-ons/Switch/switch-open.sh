@@ -3,7 +3,8 @@
 # Opens a Switch emulator from the F1 menu, without a game, to change its settings or add updates and DLC.
 #   switch-open.sh eden      asks Stable, PGO or Nightly (only the installed ones; one installed opens directly)
 #   switch-open.sh yuzu      asks mainline or Early Access
-#   switch-open.sh ryujinx | citron | kenji | nxemu | sudachi | suyu
+#   switch-open.sh ryujinx   asks Ryujinx or Ryujinx (Emuendo) when Online play is set up
+#   switch-open.sh citron | kenji | nxemu | sudachi | suyu
 # Ported from Switch 2 for Batocera (github.com/rmach89/Switch-2-for-Batocera).
 set -u
 DEST="${SWITCH_ADDON_DIR:-${USERDATA:-/userdata}/system/add-ons/Switch}"
@@ -16,7 +17,8 @@ case "$WHICH" in
     eden)    TITLE="Eden";    BUILDS=(eden eden_pgo eden_nightly)
              LABELS=("Stable" "PGO (faster on most CPUs)" "Nightly (newest)") ;;
     yuzu)    TITLE="Yuzu";    BUILDS=(yuzu yuzu_ea); LABELS=("Mainline" "Early Access") ;;
-    ryujinx) TITLE="Ryujinx";    BUILDS=(ryujinx);    LABELS=("Ryujinx") ;;
+    ryujinx) TITLE="Ryujinx";    BUILDS=(ryujinx ryujinx_emuendo)
+             LABELS=("Ryujinx" "Ryujinx (Emuendo) - online play") ;;
     citron)  TITLE="Citron Neo"; BUILDS=(citron_neo); LABELS=("Citron Neo") ;;
     kenji)   TITLE="Kenji-NX";   BUILDS=(kenji_nx);   LABELS=("Kenji-NX") ;;
     nxemu)   TITLE="NxEmu";      BUILDS=(nxemu);      LABELS=("NxEmu") ;;

@@ -6,6 +6,7 @@
 switch.py default                   the build used when a game has none chosen
 switch.py executable <build>        the program to start for a build
 switch.py family <build>            yuzu, ryujinx or nxemu
+switch.py icon <build> [--refresh]  the emulator's own icon (taken from the build; nothing when it has none)
 switch.py qt-config <build>         a yuzu-family build's qt-config.ini
 switch.py ryujinx-root <build>      a Ryujinx-family build's data folder (Config.json lives there)
 switch.py prepare <build>           copy /userdata/bios/switch in and link the saves (before a start)
@@ -22,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -48,7 +50,7 @@ SYSTEM = "switch"
 # build -> name shown everywhere
 BUILDS = {
     "eden": "Eden", "eden_pgo": "Eden PGO", "eden_nightly": "Eden Nightly",
-    "ryujinx": "Ryujinx", "citron_neo": "Citron Neo", "kenji_nx": "Kenji-NX", "nxemu": "NxEmu",
+    "ryujinx": "Ryujinx", "ryujinx_emuendo": "Ryujinx (Emuendo)", "citron_neo": "Citron Neo", "kenji_nx": "Kenji-NX", "nxemu": "NxEmu",
     "sudachi": "Sudachi", "suyu": "Suyu", "yuzu": "Yuzu", "yuzu_ea": "Yuzu Early Access",
 }
 # Downloaded only when asked for in Switch Manager > Optional emulators
@@ -57,7 +59,7 @@ OPTIONAL = ("sudachi", "suyu", "yuzu", "yuzu_ea")
 # Keep in step with es_systems_switch.cfg and switch-launch.py.
 EMULATORS = {
     "eden": ("eden", "eden_pgo", "eden_nightly"),
-    "ryujinx": ("ryujinx",),
+    "ryujinx": ("ryujinx", "ryujinx_emuendo"),
     "citron": ("citron_neo",),
     "kenji": ("kenji_nx",),
     "nxemu": ("nxemu",),
@@ -67,12 +69,13 @@ EMULATORS = {
 }
 # How each build keeps its settings: the yuzu family (qt-config.ini), the Ryujinx family (Config.json), NxEmu.
 FAMILY = {"eden": "yuzu", "eden_pgo": "yuzu", "eden_nightly": "yuzu", "citron_neo": "yuzu", "sudachi": "yuzu",
-          "suyu": "yuzu", "yuzu": "yuzu", "yuzu_ea": "yuzu", "ryujinx": "ryujinx", "kenji_nx": "ryujinx",
+          "suyu": "yuzu", "yuzu": "yuzu", "yuzu_ea": "yuzu", "ryujinx": "ryujinx", "ryujinx_emuendo": "ryujinx", "kenji_nx": "ryujinx",
           "nxemu": "nxemu"}
 # yuzu family: the folder name under ~/.config and ~/.local/share (all Eden builds share one)
 YUZU_FOLDERS = {"eden": "eden", "eden_pgo": "eden", "eden_nightly": "eden", "citron_neo": "citron",
                 "sudachi": "sudachi", "suyu": "suyu", "yuzu": "yuzu", "yuzu_ea": "yuzu"}
-# Ryujinx family: the data folder, given to the emulator with --root-data-dir
+# Ryujinx family: the data folder, given to the emulator with --root-data-dir.
+# Ryujinx (Emuendo), set up in Switch Manager > Online play, shares the regular Ryujinx's folder.
 RYUJINX_ROOTS = {"ryujinx": CONFIG_ROOT / "Ryujinx", "kenji_nx": CONFIG_ROOT / "Kenji-NX"}
 # Other Switch add-ons' emulator and core names (Foclabroc's pack, BUA, the first switch_bua) -> our build
 OLD_NAMES = {"eden-emu": "eden", "eden-pgo": "eden_pgo", "eden-nightly": "eden_nightly",
@@ -263,6 +266,11 @@ def ryujinx_root(build):
     return RYUJINX_ROOTS.get(build, CONFIG_ROOT / "Ryujinx")
 
 
+def online_build(build):
+    """Builds set up by Switch Manager > Online play rather than by the updater."""
+    return build == "ryujinx_emuendo"
+
+
 def configured_path(build, key, default):
     """A folder set in a yuzu-family emulator's window ([Data%20Storage] <key>=), else the default."""
     with contextlib.suppress(OSError):
@@ -424,6 +432,118 @@ def prepare(build):
     return lines
 
 
+# ---------------------------------------------------------------- emulator icons
+
+ICON_DIR = HOME / "icons"
+# a picture of the emulator's own: the app icon its AppImage carries, or one in its unpacked folder
+ICON_NAMES = re.compile(r"(?i)(eden|yuzu|suyu|sudachi|citron|ryujinx|kenji|nxemu|logo|icon)")
+
+
+def _picture(path):
+    """'png' or 'svg' when the file is one (by its contents), else ''."""
+    try:
+        with open(path, "rb") as file:
+            head = file.read(512)
+    except OSError:
+        return ""
+    if head.startswith(b"\x89PNG"):
+        return "png"
+    if b"<svg" in head or head.lstrip().startswith(b"<?xml"):
+        return "svg"
+    return ""
+
+
+def _png_width(path):
+    try:
+        with open(path, "rb") as file:
+            head = file.read(24)
+        return int.from_bytes(head[16:20], "big")
+    except (OSError, ValueError):
+        return 0
+
+
+def _best_picture(root):
+    """The emulator's own icon in an unpacked AppImage or archive: .DirIcon first, then the biggest app icon."""
+    dir_icon = root / ".DirIcon"
+    with contextlib.suppress(OSError):
+        target = dir_icon.resolve()
+        kind = _picture(target)
+        if kind == "svg" or (kind == "png" and _png_width(target) >= 64):
+            return target
+    found = []
+    for path in root.rglob("*"):
+        if path.suffix.lower() not in (".png", ".svg") or not path.is_file():
+            continue
+        relative = str(path.relative_to(root))
+        if "/apps/" not in relative and "/" in relative.strip("/") and not ICON_NAMES.search(path.name):
+            continue  # only app icons, pictures at the top, or ones named after the emulator
+        kind = _picture(path)
+        if kind == "png":
+            found.append((_png_width(path), path))
+        elif kind == "svg":
+            found.append((10_000, path))  # scales to any size
+    found = [item for item in found if item[0] >= 64]
+    return max(found, key=lambda item: item[0])[1] if found else None
+
+
+def _extract_appimage_icon(image, work):
+    """Pulls .DirIcon (and what it points to), else the app icons, out of an AppImage without running it."""
+    environment = {key: value for key, value in os.environ.items() if key != "APPIMAGE_EXTRACT_AND_RUN"}
+
+    def extract(pattern):
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            subprocess.run([str(image), "--appimage-extract", pattern], cwd=work, env=environment, timeout=90,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+    root = work / "squashfs-root"
+    extract(".DirIcon")
+    dir_icon = root / ".DirIcon"
+    if dir_icon.is_symlink():
+        extract(os.readlink(dir_icon).lstrip("/"))
+    if _best_picture(root) is None:
+        extract("usr/share/icons/*")
+        extract("*.png")
+        extract("*.svg")
+    return _best_picture(root)
+
+
+def emulator_icon(build, refresh=False):
+    """The emulator's own icon, kept in icons/<build>.png (or .svg); taken from the build again after an
+    update. None when the build has none (the add-on's own picture is used then)."""
+    program = executable(build)
+    if program is None:
+        return None
+    image = EMULATOR_DIR / f"{build}.AppImage"
+    source = image if image.is_file() else program
+    stamp = ""
+    with contextlib.suppress(OSError):
+        stamp = f"{source}:{int(source.stat().st_mtime)}:{source.stat().st_size}"
+    stamp_file = ICON_DIR / f"{build}.stamp"
+    kept = [ICON_DIR / f"{build}.png", ICON_DIR / f"{build}.svg"]
+    current = ""
+    with contextlib.suppress(OSError):
+        current = stamp_file.read_text().strip()
+    if not refresh and current == stamp:
+        return next((path for path in kept if path.is_file()), None)
+    ICON_DIR.mkdir(parents=True, exist_ok=True)
+    for path in kept:
+        with contextlib.suppress(OSError):
+            path.unlink()
+    found = None
+    with tempfile.TemporaryDirectory(prefix="switch-icon-", dir=str(ICON_DIR)) as work:
+        if image.is_file():
+            found = _extract_appimage_icon(image, Path(work))
+        else:
+            found = _best_picture(program.parent)
+        if found is not None:
+            kind = _picture(found)
+            target = ICON_DIR / f"{build}.{kind}"
+            shutil.copyfile(found, target)
+            found = target
+    stamp_file.write_text(stamp + "\n")
+    return found
+
+
 # ------------------------------------------------------------------------ the games
 
 GAME_SUFFIXES = (".nsp", ".xci", ".nsz", ".xcz", ".nro", ".nca")
@@ -569,6 +689,12 @@ def main(arguments):
                 with contextlib.suppress(OSError):
                     print(link_saves(build))
         return 0
+    if command == "icon" and rest:
+        found = emulator_icon(normalize(rest[0]), refresh="--refresh" in rest)
+        if found:
+            print(found)
+            return 0
+        return 1
     if command == "migrate-conf":
         print(f"{migrate_conf()} emulator choices updated")
         return 0

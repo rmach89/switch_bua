@@ -334,6 +334,8 @@ BUILDS = {
     "yuzu_ea": (yuzu, "7z"),
 }
 OPTIONAL = {"sudachi", "suyu", "yuzu", "yuzu_ea"}
+# Set up and updated by Emuendo's own setup (Switch Manager > Online play), not here
+ONLINE_BUILDS = {"ryujinx_emuendo"}
 # the program inside an archive, by name
 PROGRAMS = ("Ryujinx", "Kenji-NX", "kenji-nx", "Ryujinx.sh", "nxemu")
 
@@ -556,6 +558,12 @@ def main():
     only = arg_value("--only")
     if only:
         kinds = [k.strip().replace("-", "_") for k in only.split(",") if k.strip()]
+        online = [k for k in kinds if k in ONLINE_BUILDS]
+        if online:
+            log(f"{', '.join(online)}: kept up to date by Switch Manager > Online play")
+            kinds = [k for k in kinds if k not in ONLINE_BUILDS]
+            if not kinds:
+                return 0
     elif mode == "install-missing":
         kinds = [k for k in BUILDS if k not in OPTIONAL]
     else:
