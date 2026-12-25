@@ -1,0 +1,33 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Batocera service for the Switch add-on. /usr/share is rebuilt from the system image on every boot, so this
+# links the F1 shortcuts back into place at startup. It only makes symlinks pointing into /userdata; it never
+# copies files into /usr/share and never uses batocera-save-overlay.
+#   start   F1 shortcuts -> /usr/share/applications
+#   stop    removes only the links this service made
+#   status  shows what is linked
+USERDATA="${USERDATA:-/userdata}"
+APPS_USER="$USERDATA/system/.local/share/applications"
+APPS_SYS="${APPS_SYS:-/usr/share/applications}"
+
+ours() { [[ -L "$1" ]] && case "$(readlink "$1")" in "$USERDATA"/system/*) return 0 ;; esac; return 1; }
+
+case "${1:-start}" in
+    start)
+        mkdir -p "$APPS_SYS" 2>/dev/null
+        for f in "$APPS_USER"/switch-*.desktop; do
+            [[ -f "$f" ]] || continue
+            l="$APPS_SYS/$(basename "$f")"
+            [[ -e "$l" && ! -L "$l" ]] && continue
+            ln -sfn "$f" "$l" 2>/dev/null
+        done
+        for l in "$APPS_SYS"/switch-*.desktop; do
+            [[ -L "$l" && ! -e "$l" ]] && rm -f "$l"
+        done ;;
+    stop)
+        for l in "$APPS_SYS"/switch-*.desktop; do ours "$l" && rm -f "$l"; done ;;
+    status)
+        n=0; for l in "$APPS_SYS"/switch-*.desktop; do ours "$l" && n=$((n+1)); done
+        printf 'shortcut links: %d\n' "$n" ;;
+esac
+exit 0

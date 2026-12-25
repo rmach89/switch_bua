@@ -1,0 +1,580 @@
+#!/usr/bin/env python3
+# Switch for Batocera: the builds, their folders, saves and settings. Used by the launcher, Switch Manager,
+# the updater and the installer.
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""switch.py installed                 the installed builds, one per line
+switch.py default                   the build used when a game has none chosen
+switch.py executable <build>        the program to start for a build
+switch.py family <build>            yuzu, ryujinx or nxemu
+switch.py qt-config <build>         a yuzu-family build's qt-config.ini
+switch.py ryujinx-root <build>      a Ryujinx-family build's data folder (Config.json lives there)
+switch.py prepare <build>           copy /userdata/bios/switch in and link the saves (before a start)
+switch.py link-saves [build ...]    keep the emulators' saves in /userdata/saves/switch
+switch.py migrate-conf              turn other Switch add-ons' emulator choices in batocera.conf into ours"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+USERDATA = Path(os.environ.get("USERDATA", "/userdata"))
+HOME = Path(os.environ.get("SWITCH_ADDON_DIR", USERDATA / "system/add-ons/Switch"))
+EMULATOR_DIR = HOME / "emulators"
+CONF = HOME / "switch.conf"
+UPDATER_CONF = HOME / "updater.conf"
+UPDATE_STATE = HOME / "update-info.json"
+SELECTED = HOME / "selected-emulator"
+LOGS = Path(os.environ.get("SWITCH_LOG_DIR", USERDATA / "system/logs"))
+BATOCERA_CONF = Path(os.environ.get("BATOCERA_CONF", USERDATA / "system/batocera.conf"))
+ROMS = Path(os.environ.get("SWITCH_ROMS", USERDATA / "roms/switch"))
+SAVES = USERDATA / "saves/switch"
+BIOS = USERDATA / "bios/switch"
+SYSTEM_HOME = USERDATA / "system"
+CONFIG_ROOT = SYSTEM_HOME / ".config"
+DATA_ROOT = SYSTEM_HOME / ".local/share"
+CACHE_ROOT = SYSTEM_HOME / ".cache"
+SYSTEM = "switch"
+
+# build -> name shown everywhere
+BUILDS = {
+    "eden": "Eden", "eden_pgo": "Eden PGO", "eden_nightly": "Eden Nightly",
+    "ryujinx": "Ryujinx", "citron_neo": "Citron Neo", "kenji_nx": "Kenji-NX", "nxemu": "NxEmu",
+    "sudachi": "Sudachi", "suyu": "Suyu", "yuzu": "Yuzu", "yuzu_ea": "Yuzu Early Access",
+}
+# Downloaded only when asked for in Switch Manager > Optional emulators
+OPTIONAL = ("sudachi", "suyu", "yuzu", "yuzu_ea")
+# EmulationStation's emulators and their cores (the builds); the first core is the emulator's default.
+# Keep in step with es_systems_switch.cfg and switch-launch.py.
+EMULATORS = {
+    "eden": ("eden", "eden_pgo", "eden_nightly"),
+    "ryujinx": ("ryujinx",),
+    "citron": ("citron_neo",),
+    "kenji": ("kenji_nx",),
+    "nxemu": ("nxemu",),
+    "sudachi": ("sudachi",),
+    "suyu": ("suyu",),
+    "yuzu": ("yuzu", "yuzu_ea"),
+}
+# How each build keeps its settings: the yuzu family (qt-config.ini), the Ryujinx family (Config.json), NxEmu.
+FAMILY = {"eden": "yuzu", "eden_pgo": "yuzu", "eden_nightly": "yuzu", "citron_neo": "yuzu", "sudachi": "yuzu",
+          "suyu": "yuzu", "yuzu": "yuzu", "yuzu_ea": "yuzu", "ryujinx": "ryujinx", "kenji_nx": "ryujinx",
+          "nxemu": "nxemu"}
+# yuzu family: the folder name under ~/.config and ~/.local/share (all Eden builds share one)
+YUZU_FOLDERS = {"eden": "eden", "eden_pgo": "eden", "eden_nightly": "eden", "citron_neo": "citron",
+                "sudachi": "sudachi", "suyu": "suyu", "yuzu": "yuzu", "yuzu_ea": "yuzu"}
+# Ryujinx family: the data folder, given to the emulator with --root-data-dir
+RYUJINX_ROOTS = {"ryujinx": CONFIG_ROOT / "Ryujinx", "kenji_nx": CONFIG_ROOT / "Kenji-NX"}
+# Other Switch add-ons' emulator and core names (Foclabroc's pack, BUA, the first switch_bua) -> our build
+OLD_NAMES = {"eden-emu": "eden", "eden-pgo": "eden_pgo", "eden-nightly": "eden_nightly",
+             "ryujinx-emu": "ryujinx", "citron-emu": "citron_neo", "sudachi-emu": "sudachi",
+             "suyu-emu": "suyu", "yuzu-emu": "yuzu", "yuzu-ea": "yuzu_ea", "yuzu-early-access": "yuzu_ea"}
+# Emulator projects that offer a stable or a newer channel (Switch Manager > Settings > Emulator builds)
+PROJECTS = {"ryujinx": "Ryujinx", "citron": "Citron Neo", "nxemu": "NxEmu"}
+CHANNELS = {"ryujinx": ("canary", "stable"), "citron": ("nightly", "stable"), "nxemu": ("stable", "dev")}
+SAVE_FAMILY = {"yuzu": "yuzu", "ryujinx": "ryujinx"}
+EXTERNAL_OPTION = "switch_external_content"
+DRIVER_CACHES = ("mesa_shader_cache", "mesa_shader_cache_db", "nvidia", "radv_builtin_shaders")
+
+
+class AddonError(Exception):
+    pass
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Report:
+    """Progress for long work. Switch Manager's window shows it; on the command line it is printed."""
+
+    def message(self, text):
+        print(text, flush=True)
+
+    def percent(self, value):
+        pass
+
+    def check(self):
+        pass
+
+
+# -------------------------------------------------------------------- settings files
+
+def read_conf(path=CONF):
+    values = {}
+    with contextlib.suppress(OSError):
+        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip()
+    return values
+
+
+def set_conf(key, value, path=CONF):
+    path = Path(path)
+    lines = []
+    with contextlib.suppress(OSError):
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    pattern = re.compile(rf"^\s*{re.escape(key)}\s*=")
+    lines = [line for line in lines if not pattern.match(line)] + [f"{key}={value}"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def batocera_value(key):
+    value = ""
+    with contextlib.suppress(OSError):
+        for line in BATOCERA_CONF.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith(key + "="):
+                value = line.split("=", 1)[1].strip()
+    return value
+
+
+def set_batocera_value(key, value):
+    """batocera-settings-set when Batocera has it (it knows its own file best), else a careful edit."""
+    tool = shutil.which("batocera-settings-set")
+    if tool and BATOCERA_CONF == Path("/userdata/system/batocera.conf"):
+        subprocess.run([tool, key, value], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        return
+    lines = []
+    with contextlib.suppress(OSError):
+        lines = BATOCERA_CONF.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = [line for line in lines if not line.startswith(key + "=")]
+    if value != "":
+        lines.append(f"{key}={value}")
+    BATOCERA_CONF.parent.mkdir(parents=True, exist_ok=True)
+    tmp = BATOCERA_CONF.with_name(BATOCERA_CONF.name + ".switch-tmp")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(tmp, BATOCERA_CONF)
+
+
+# --------------------------------------------------------------------------- builds
+
+def emulator_of(build):
+    return next((name for name, cores in EMULATORS.items() if build in cores), "eden")
+
+
+def normalize(build):
+    build = (build or "").strip().lower().replace("-", "_")
+    build = OLD_NAMES.get(build.replace("_", "-"), build)
+    if build in EMULATORS and build not in BUILDS:
+        build = EMULATORS[build][0]
+    if build == "citron":
+        build = "citron_neo"
+    if build == "kenji":
+        build = "kenji_nx"
+    return build if build in BUILDS else ""
+
+
+def update_state():
+    with contextlib.suppress(OSError, ValueError):
+        return json.loads(UPDATE_STATE.read_text(encoding="utf-8"))
+    return {}
+
+
+def executable(build):
+    """The program to start for a build: its AppImage, or the program inside its unpacked folder."""
+    image = EMULATOR_DIR / f"{build}.AppImage"
+    if image.is_file():
+        return image
+    folder = EMULATOR_DIR / build
+    if folder.is_dir():
+        named = update_state().get("builds", {}).get(build, {}).get("program")
+        if named and (folder / named).is_file():
+            return folder / named
+        for name in ("Ryujinx", "Kenji-NX", "kenji-nx", "Ryujinx.sh", "nxemu", "AppRun"):
+            for found in sorted(folder.rglob(name)):
+                if found.is_file() and os.access(found, os.X_OK):
+                    return found
+    return None
+
+
+def installed_builds():
+    return [build for build in BUILDS if executable(build)]
+
+
+def default_build():
+    """The system's EMULATOR choice in ES, else the one picked in Switch Manager, else the first installed."""
+    core, emulator = normalize(batocera_value(f"{SYSTEM}.core")), batocera_value(f"{SYSTEM}.emulator")
+    if core:
+        return core
+    if emulator in EMULATORS:
+        return EMULATORS[emulator][0]
+    with contextlib.suppress(OSError):
+        chosen = normalize(SELECTED.read_text())
+        if chosen:
+            return chosen
+    installed = installed_builds()
+    return installed[0] if installed else "eden"
+
+
+def set_default_build(build):
+    SELECTED.write_text(build + "\n", encoding="utf-8")
+    set_batocera_value(f"{SYSTEM}.emulator", emulator_of(build))
+    set_batocera_value(f"{SYSTEM}.core", build)
+
+
+def build_channel(project):
+    conf = read_conf(UPDATER_CONF)
+    value = conf.get(f"channel_{project}", "").strip().lower()
+    return value if value in CHANNELS.get(project, ()) else CHANNELS.get(project, ("",))[0]
+
+
+def set_build_channels(channels):
+    for project, value in channels.items():
+        set_conf(f"channel_{project}", value, UPDATER_CONF)
+
+
+def auto_update():
+    return read_conf(UPDATER_CONF).get("auto_update", "0") == "1"
+
+
+def external_content():
+    return batocera_value(f"{SYSTEM}.{EXTERNAL_OPTION}") != "off"
+
+
+def set_external_content(on):
+    set_batocera_value(f"{SYSTEM}.{EXTERNAL_OPTION}", "" if on else "off")
+
+
+# -------------------------------------------------------------------------- folders
+
+def qt_config(build):
+    return CONFIG_ROOT / YUZU_FOLDERS.get(build, "eden") / "qt-config.ini"
+
+
+def yuzu_data(build):
+    """The data folder (nand, keys, shader, load): the NAND folder set in the emulator's window counts."""
+    return DATA_ROOT / YUZU_FOLDERS.get(build, "eden")
+
+
+def ryujinx_root(build):
+    return RYUJINX_ROOTS.get(build, CONFIG_ROOT / "Ryujinx")
+
+
+def configured_path(build, key, default):
+    """A folder set in a yuzu-family emulator's window ([Data%20Storage] <key>=), else the default."""
+    with contextlib.suppress(OSError):
+        section = ""
+        for line in qt_config(build).read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                section = line
+            elif section == "[Data%20Storage]" and line.startswith(key + "="):
+                value = line.split("=", 1)[1].strip().strip('"')
+                if value.startswith("/"):
+                    return Path(value.rstrip("/"))
+    return default
+
+
+def nand(build):
+    return configured_path(build, "nand_directory", yuzu_data(build) / "nand")
+
+
+def emulator_save_dir(build):
+    family = FAMILY.get(build)
+    if family == "yuzu":
+        return nand(build) / "user/save"
+    if family == "ryujinx":
+        return ryujinx_root(build) / "bis/user/save"
+    return None
+
+
+# ---------------------------------------------------------------------------- saves
+
+def merge_into(source, target, kept):
+    """Moves everything in source into target. Where target already has a file of the same name, target's stays
+    and source's goes to kept, so nothing is lost."""
+    target.mkdir(parents=True, exist_ok=True)
+    for item in sorted(source.iterdir()):
+        destination = target / item.name
+        if not destination.exists() and not destination.is_symlink():
+            shutil.move(str(item), str(destination))
+        elif item.is_dir() and not item.is_symlink() and destination.is_dir():
+            merge_into(item, destination, kept / item.name)
+        else:
+            kept.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(item), str(kept / item.name))
+    source.rmdir()
+
+
+def link_saves(build):
+    """Keeps a build's saves in /userdata/saves/switch/<yuzu|ryujinx>: the emulator's own save folder becomes a
+    link there (the yuzu family shares one folder, the Ryujinx family another, as each shares its save format).
+    Saves already in the emulator are moved over first. Returns what was done, for the log."""
+    own = emulator_save_dir(build)
+    if own is None:
+        return f"saves: {BUILDS.get(build, build)} keeps its own"
+    family = SAVE_FAMILY[FAMILY[build]]
+    target = SAVES / family
+    target.mkdir(parents=True, exist_ok=True)
+    if own.is_symlink():
+        if own.resolve() == target.resolve():
+            return f"saves: {target}"
+        return f"saves: kept the emulator's own link {own} -> {os.readlink(own)}"
+    if own.is_dir():
+        kept = SAVES / f"{family}-kept-{time.strftime('%Y%m%d-%H%M%S')}"
+        merge_into(own, target, kept)
+        note = f"saves: moved to {target}" + (f" (the emulator's copies of saves already there: {kept})"
+                                               if kept.exists() else "")
+    else:
+        note = f"saves: {target}"
+    own.parent.mkdir(parents=True, exist_ok=True)
+    os.symlink(target, own)
+    return note
+
+
+# --------------------------------------------------------------- /userdata/bios/switch
+
+def bios_files(suffix):
+    """Files in /userdata/bios/switch (any folder in it) ending in suffix, one per name."""
+    found = {}
+    if BIOS.is_dir():
+        for path in sorted(BIOS.rglob(f"*{suffix}")):
+            if path.is_file():
+                found.setdefault(path.name, path)
+    return list(found.values())
+
+
+def _stamp(files):
+    digest = hashlib.sha1()
+    for path in files:
+        with contextlib.suppress(OSError):
+            info = path.stat()
+            digest.update(f"{path.name}:{info.st_size}:{int(info.st_mtime)}".encode())
+    return digest.hexdigest()
+
+
+def _link_or_copy(source, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(OSError):
+        target.unlink()
+    try:
+        os.link(source, target)
+    except OSError:
+        shutil.copy2(source, target)
+
+
+def sync_bios(build):
+    """Copies what is in /userdata/bios/switch into the build's own folders, where it looks for them. Files only
+    go in when they changed; nothing is taken out of the emulator. Returns lines for the log."""
+    family = FAMILY.get(build)
+    if family not in ("yuzu", "ryujinx"):
+        return []
+    notes = []
+    keys = bios_files(".keys")
+    if keys:
+        target = yuzu_data(build) / "keys" if family == "yuzu" else ryujinx_root(build) / "system"
+        if target.is_symlink():
+            notes.append(f"bios: {target} is a link of its own; left as it is")
+        else:
+            copied = 0
+            for path in keys:
+                destination = target / path.name
+                if not destination.exists() or destination.stat().st_size != path.stat().st_size or \
+                        destination.read_bytes() != path.read_bytes():
+                    _link_or_copy(path, destination)
+                    copied += 1
+            if copied:
+                notes.append(f"bios: {copied} file(s) -> {target}")
+    ncas = bios_files(".nca")
+    if ncas:
+        if family == "yuzu":
+            registered = nand(build) / "system/Contents/registered"
+        else:
+            registered = ryujinx_root(build) / "bis/system/Contents/registered"
+        stamp_file = registered.parent / ".switch-bios-stamp"
+        stamp = _stamp(ncas)
+        current = ""
+        with contextlib.suppress(OSError):
+            current = stamp_file.read_text().strip()
+        if registered.is_symlink():
+            notes.append(f"bios: {registered} is a link of its own; left as it is")
+        elif current != stamp:
+            if registered.is_dir():
+                shutil.rmtree(registered)
+            registered.mkdir(parents=True, exist_ok=True)
+            for path in ncas:
+                # the Ryujinx family keeps each file as a folder holding "00"
+                _link_or_copy(path, registered / path.name / "00" if family == "ryujinx" else registered / path.name)
+            stamp_file.write_text(stamp + "\n")
+            notes.append(f"bios: {len(ncas)} file(s) -> {registered}")
+    return notes
+
+
+def prepare(build):
+    lines = []
+    with contextlib.suppress(OSError, shutil.Error):
+        lines += sync_bios(build)
+    try:
+        lines.append(link_saves(build))
+    except OSError as error:
+        lines.append(f"saves: could not link ({error}); saves stay in the emulator's folder")
+    return lines
+
+
+# ------------------------------------------------------------------------ the games
+
+GAME_SUFFIXES = (".nsp", ".xci", ".nsz", ".xcz", ".nro", ".nca")
+
+
+def all_games():
+    if not ROMS.is_dir():
+        return []
+    games = []
+    for path in ROMS.iterdir():
+        if path.suffix.lower() in GAME_SUFFIXES and path.is_file() and not path.name.startswith("."):
+            games.append(path)
+    return sorted(games)
+
+
+def title_id(path):
+    found = re.search(r"\[(0100[0-9A-Fa-f]{12})\]", path.name)
+    return found.group(1).lower() if found else ""
+
+
+# -------------------------------------------------------------------- shader caches
+
+def folder_size(path):
+    total = 0
+    for root, _, files in os.walk(path):
+        for name in files:
+            with contextlib.suppress(OSError):
+                total += (Path(root) / name).lstat().st_size
+    return total
+
+
+def shader_caches():
+    """Every emulator's shader cache: {(emulator, title ID): [paths]}. Title ID "" is shared by all games."""
+    found = {}
+    for folder in sorted(set(YUZU_FOLDERS.values())):
+        name = next(BUILDS[b] for b, f in YUZU_FOLDERS.items() if f == folder).split(" ")[0]
+        for base in (DATA_ROOT / folder / "shader", CACHE_ROOT / folder / "shader"):
+            if not base.is_dir():
+                continue
+            for item in base.iterdir():
+                key = item.name.lower() if item.is_dir() and re.fullmatch(r"[0-9a-fA-F]{16}", item.name) else ""
+                found.setdefault((name, key), []).append(item)
+    for build, root in RYUJINX_ROOTS.items():
+        games = root / "games"
+        if not games.is_dir():
+            continue
+        for game in games.iterdir():
+            cache = game / "cache"
+            if cache.is_dir() and re.fullmatch(r"[0-9a-fA-F]{16}", game.name):
+                found.setdefault((BUILDS[build], game.name.lower()), []).append(cache)
+    return found
+
+
+def clear_shader_caches(chosen, driver=False, report=None):
+    """chosen: [(emulator, title ID)]. Returns the bytes freed."""
+    report = report or Report()
+    caches = shader_caches()
+    wanted = [key for key in chosen if key in caches]
+    steps = len(wanted) + (1 if driver else 0)
+    freed = 0
+    for number, key in enumerate(wanted):
+        report.percent(100 * number / max(1, steps))
+        report.message(f"Deleting {key[0]} {'shared files' if key[1] == '' else key[1].upper()}")
+        for path in caches[key]:
+            freed += folder_size(path) if path.is_dir() else path.lstat().st_size
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                with contextlib.suppress(OSError):
+                    path.unlink()
+    if driver:
+        report.message("Deleting the graphics driver's caches")
+        for name in DRIVER_CACHES:
+            path = CACHE_ROOT / name
+            if path.is_dir():
+                freed += folder_size(path)
+                shutil.rmtree(path, ignore_errors=True)
+    return freed
+
+
+# ------------------------------------------------------------------- batocera.conf
+
+def migrate_conf():
+    """Other Switch add-ons named their emulators differently (eden-emu, ryujinx-emu...). Their choices in
+    batocera.conf become ours, so a game keeps the emulator it had. Returns how many lines changed."""
+    try:
+        lines = BATOCERA_CONF.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    pattern = re.compile(r'^(switch(?:\[".*"\])?)\.(emulator|core)=(.*)$')
+    changed, out = 0, []
+    for line in lines:
+        match = pattern.match(line)
+        if match:
+            prefix, key, value = match.groups()
+            build = normalize(value)
+            if value.strip() in OLD_NAMES and build:
+                new = emulator_of(build) if key == "emulator" else build
+                line = f"{prefix}.{key}={new}"
+                changed += 1
+        out.append(line)
+    if changed:
+        shutil.copy2(BATOCERA_CONF, BATOCERA_CONF.with_name(BATOCERA_CONF.name + ".switch-bak"))
+        tmp = BATOCERA_CONF.with_name(BATOCERA_CONF.name + ".switch-tmp")
+        tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
+        os.replace(tmp, BATOCERA_CONF)
+    return changed
+
+
+# ----------------------------------------------------------------------------- main
+
+def main(arguments):
+    command = arguments[0] if arguments else ""
+    rest = arguments[1:]
+    if command == "installed":
+        print("\n".join(installed_builds()))
+        return 0
+    if command == "default":
+        print(default_build())
+        return 0
+    if command == "executable" and rest:
+        path = executable(normalize(rest[0]))
+        if path:
+            print(path)
+            return 0
+        return 1
+    if command == "family" and rest:
+        print(FAMILY.get(normalize(rest[0]), ""))
+        return 0
+    if command == "qt-config" and rest:
+        print(qt_config(normalize(rest[0])))
+        return 0
+    if command == "ryujinx-root" and rest:
+        print(ryujinx_root(normalize(rest[0])))
+        return 0
+    if command == "prepare" and rest:
+        for line in prepare(normalize(rest[0])):
+            print(line)
+        return 0
+    if command == "link-saves":
+        for build in [normalize(b) for b in rest] or installed_builds():
+            if build:
+                with contextlib.suppress(OSError):
+                    print(link_saves(build))
+        return 0
+    if command == "migrate-conf":
+        print(f"{migrate_conf()} emulator choices updated")
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

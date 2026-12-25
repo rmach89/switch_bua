@@ -1,69 +1,150 @@
-# switch_bua
+<p align="center">
+  <img src="system/add-ons/Switch/assets/icon-switch.png" alt="Switch for Batocera" width="160">
+</p>
 
-Nintendo Switch emulation for Batocera, built as a clone of the **Switch** entry in [Batocera Unofficial Add-ons (BUA)](https://github.com/batocera-unofficial-addons/batocera-unofficial-addons). It installs Eden, Eden PGO, Eden Nightly, Citron and Ryujinx, and adds each one to the **F1 menu** alongside the updater and an uninstaller.
+<h1 align="center">Switch for Batocera</h1>
 
-```sh
+<p align="center">
+  Adds a <b>Switch</b> system to Batocera's EmulationStation, running <b>Eden</b> (Stable, PGO and Nightly),
+  <b>Ryujinx</b>, <b>Citron Neo</b>, <b>Kenji-NX</b> and <b>NxEmu</b>, with <b>Sudachi</b>, <b>Suyu</b> and
+  <b>Yuzu</b> as optional extras. Games start through Batocera's own launcher, with per-game settings, automatic
+  controllers, saves in <code>/userdata/saves</code>, and <b>Switch Manager</b> for updates, settings and
+  uninstalling.
+</p>
+
+> [!IMPORTANT]
+> This package includes **no games**. Use only games dumped from a console you own.
+
+## Install (one command)
+
+On Batocera (terminal or SSH):
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/install.sh | bash
 ```
 
-Run it over SSH or from a terminal on Batocera. There are no prompts: it prints progress and installs everything. Requires Batocera 42 or later on x86_64, with userdata on ext4 or btrfs and at least 3 GB free.
+It runs in plain text with no menus or questions: it installs the add-on, downloads the emulators, adds the F1
+shortcuts and checks the computer. Then:
 
-## How BUA does it, and what this copies
+1. Restart EmulationStation (*Main menu > Quit > Restart EmulationStation*) so the Switch system and its options appear.
+2. Put your games in `/userdata/roms/switch/`.
 
-BUA's `switch/switch.sh` runs Foclabroc's installer. That installer downloads Foclabroc's Switch pack ([foclabroc/New-batocera-switch](https://github.com/foclabroc/New-batocera-switch)), which contains:
+Controllers need no setup: the ones configured in Batocera are used.
 
-- the EmulationStation system
-- a launcher that works with both Batocera's old configgen and v44's batocera-launch
-- the Eden and Ryujinx controller and config generators
-- the config-app and Home Menu entries
+Options go after `bash -s --`:
 
-It then runs his AppImage updater.
+```bash
+curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/install.sh | bash -s -- --only eden_pgo,ryujinx   # only these
+curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/install.sh | bash -s -- --no-download             # no emulators yet
+```
 
-This add-on reproduces those steps. The pack is downloaded from Foclabroc's GitHub at install time, pinned to commit `ca1a2db`; nothing from it is copied into this repo. Emulators come from the same places his updater uses:
+Running the command again repairs or updates an install. If an earlier Switch add-on is there (Foclabroc's pack,
+which BUA's Switch entry installs, or an earlier version of this repo), its program files are replaced; its
+emulator settings, saves and games are kept, and its emulator choices in `batocera.conf` are changed to this
+add-on's names.
 
-| Emulator | Source | Installed as |
+**Requirements:** Batocera on x86_64, a Vulkan graphics card, 8 GB of RAM or more, and userdata on ext4 or btrfs
+(on exFAT saves stay in each emulator's own folder).
+
+## Emulators
+
+| Emulator | Builds (ES cores) | Source |
 |---|---|---|
-| Eden / Eden PGO | `stable.eden-emu.dev` | `eden-emu.AppImage`, `eden-pgo.AppImage` |
-| Eden Nightly | `nightly.eden-emu.dev` | `eden-nightly.AppImage` |
-| Citron | `git.nextendo.network` (citron-nextendo nightly-linux) | `citron-emu.AppImage` |
-| Ryujinx | `git.ryujinx.app` Ryubing Canary (latest); falls back to Foclabroc's 1.3.351 mirror, and uses his patched build on Steam Deck | `ryujinx-extracted/` |
+| **Eden** | Stable (`eden`), PGO (`eden_pgo`), Nightly (`eden_nightly`) | [stable.eden-emu.dev](https://stable.eden-emu.dev) / [nightly.eden-emu.dev](https://nightly.eden-emu.dev), else [git.eden-emu.dev](https://git.eden-emu.dev/eden-emu/eden). The Steam Deck, ROG Ally, x86-64-v3 or older-CPU build is picked for the computer. |
+| **Ryujinx** | `ryujinx` | Canary: [ADEMOLA200/Ryujinx-Canary-Builds](https://github.com/ADEMOLA200/Ryujinx-Canary-Builds/releases), else [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary). Stable: [git.ryujinx.app/ryubing/ryujinx](https://git.ryujinx.app/ryubing/ryujinx). |
+| **Citron Neo** | `citron_neo` | Nightly: [citron-neo/CI](https://github.com/citron-neo/CI/releases). Stable: [citron-neo/emulator](https://github.com/citron-neo/emulator/releases). The x86_64_v3 build when the CPU supports it. |
+| **Kenji-NX** | `kenji_nx` | [Kenji-NX/Releases](https://github.com/Kenji-NX/Releases/releases) |
+| **NxEmu** | `nxemu` | [nxemu.com](https://www.nxemu.com/downloads.html): the stable release, or the development build |
 
-All of these go in `/userdata/system/switch/appimages`.
+**Optional**, from **Switch Manager > Optional emulators**. These are no longer developed:
 
-## What's different from BUA / Foclabroc
+| Emulator | Builds | Source |
+|---|---|---|
+| **Sudachi** | `sudachi` | [TechDevangelist/Sudachi-AppImage](https://github.com/TechDevangelist/Sudachi-AppImage/releases) (needs an x86-64-v3 / AVX2 CPU) |
+| **Suyu** | `suyu` | [suyu-emu/suyu-main](https://github.com/suyu-emu/suyu-main/releases/tag/v0.1.4) (v0.1.4) |
+| **Yuzu** | Mainline (`yuzu`), Early Access (`yuzu_ea`) | `Yuzu_Linux_AiO.7z` on MediaFire (both from one archive; final versions) |
 
-- **F1 menu:** every installed emulator, **Switch Emulator Updater** and **Switch Uninstall**. Entries go in `/usr/share/applications`, the same as other BUA apps, and are restored from `custom.sh` at every boot.
-- **F1 emulator entries** open the emulator without a game, using the same folders as your games, and they don't rewrite controller mappings.
-- **Real uninstaller:** BUA's `switch_uninstall.sh` is an empty stub. Ours removes everything it added and keeps your games, keys, firmware and saves. `--purge` also deletes emulator settings and caches.
-- **Your keys and firmware are never deleted.** Foclabroc's installer removes `/userdata/bios/switch` on every run.
-- **Nintendo keys and firmware are never downloaded.** Put your own dumps in `/userdata/bios/switch/keys/prod.keys` and `/userdata/bios/switch/firmware/`.
-- **`batocera.conf` is left alone apart from its own lines.** Foclabroc's installer deletes every `switch…` line.
-- **Saves are moved before the pack touches them.** Old saves stored inside emulator folders are moved to `/userdata/saves/switch`, using the same layout as his restore step, after a `.tar` backup.
-- **Reinstalling keeps downloaded emulators**, so it doesn't re-download about 1 GB.
+Builds are downloaded from those pages by the add-on, never bundled here, into
+`/userdata/system/add-ons/Switch/emulators`. Downloads are checked (size, file type, and SHA-256 when GitHub
+publishes one) before anything is replaced, and the previous build is kept in `update-backups/`.
 
-## Uninstall
+## In EmulationStation
 
-Use **Switch Uninstall** in the F1 menu or Ports, or over SSH:
+**Choosing the emulator.** Each emulator is an EmulationStation emulator of its own, with its builds as cores.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/uninstall.sh | bash
+- **One game:** the game's *Advanced game options* > **EMULATOR**.
+- **All games:** *Game settings > Per-system advanced configuration > Switch* > **EMULATOR**, or **Switch Manager >
+  Settings > Default emulator** (the same setting).
+
+**Options**, per game or for the whole system, in the same menus. Options left on default use whatever is set in the
+emulator's own window, and a game's own choice wins over the system's.
+
+| Emulators | Options |
+|---|---|
+| Eden, Citron Neo, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
+| Ryujinx, Kenji-NX | console mode, memory, language, region, audio; graphics API, resolution, VSync, aspect ratio, anti-aliasing, upscaling filter, FSR sharpness; anisotropic filtering, shader cache, texture recompression, macro HLE; PPTC cache, memory manager |
+| all | updates and DLC from the games folder, controllers (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), and Batocera's power mode, CPU cores, TDP, platform profile and video mode |
+
+Ryujinx and Kenji-NX only get options their own `Config.json` already has, so a newer or older build never gets a
+setting it doesn't know. Their options apply from the second start: the first start makes `Config.json`.
+
+**Starting games.** A game starts through Batocera's own launcher (batocera-launch, or emulatorlauncher on Batocera
+43 and older) with a small plug-in in `launcher/`. So **Hotkey + Start** ends the game, controllers are set up from
+Batocera's controller settings player by player, and Batocera's power, TDP, CPU and video mode options apply. If
+Batocera's launcher is missing or doesn't get to the game, the game starts directly with those applied by the
+add-on. If a game doesn't start, EmulationStation shows why, with the log at
+`/userdata/system/logs/switch-launch.log`.
+
+**Updates and DLC** (`.nsp`, `.xci`, `.nsz`, `.xcz`) can sit in `/userdata/roms/switch`: with **UPDATES AND DLC** on
+(the default), the emulators use them without installing them.
+
+**Saves** are kept in `/userdata/saves/switch`: `yuzu/` is shared by Eden, Citron Neo, Sudachi, Suyu and Yuzu, and
+`ryujinx/` by Ryujinx and Kenji-NX, so a game's saves follow it between emulators of the same family. The
+emulators' own save folders become links there, and saves already in an emulator are moved over the first time.
+NxEmu keeps its own.
+
+**Artwork:** Batocera's own scraper (*Main menu > Scraper*) handles the Switch system; ScreenScraper gives the most.
+
+## F1 menu
+
+**F1 > Applications** has one shortcut per installed emulator (Eden asks Stable, PGO or Nightly; Yuzu asks mainline
+or Early Access) and **Switch Manager**. Opening an emulator there uses the same folders as your games, for its own
+settings or to install updates and DLC.
+
+Batocera rebuilds `/usr/share` at every boot, so a small service, `/userdata/system/services/switch`, links the
+shortcuts back at startup. It only makes links to files in `/userdata`. If the shortcuts are missing after a reboot,
+turn on **switch** in *Main menu > System settings > Services*.
+
+## Switch Manager
+
+**F1 > Applications > Switch Manager** works with a controller as well as a mouse and keyboard: A goes ahead, B
+cancels, X closes, Y does the window's extra button.
+
+- **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
+- **Optional emulators**: download or remove Sudachi, Suyu, Yuzu and Yuzu Early Access.
+- **Check this computer**: CPU, graphics, memory, Batocera's launcher, installed emulators, the Switch system,
+  games, saves, shortcuts and the boot service.
+- **Show the last game log**.
+- **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
+  glitches after an emulator update.
+- **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, Citron Neo Nightly or Stable, NxEmu
+  stable or development); updates and DLC; emulator updates when a game starts; window style.
+- **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves
+  and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
+
+From the command line:
+
+```bash
+python3 /userdata/system/add-ons/Switch/Switch-Updater.py --check
+python3 /userdata/system/add-ons/Switch/Switch-Updater.py --update
+python3 /userdata/system/add-ons/Switch/Switch-Updater.py --install-missing --only sudachi,yuzu
+bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--remove-settings]
 ```
 
-## Files
-
-```
-install.sh             install (curl | bash, or run from a checkout)
-uninstall.sh           uninstall: keeps settings; --purge removes them
-lib/install.sh         installer steps
-lib/update.sh          emulator updater (--check shows versions)
-lib/desktop.sh         F1 entries: write / restore (boot) / remove
-lib/f1-launch.sh       opens an emulator from F1
-lib/uninstall.sh       uninstaller
-lib/gamelist.py        gamelist.xml editing (replaces xmlstarlet)
-extra/*.png            icons
-addon.conf.example     source overrides; copied to /userdata/system/switch-addon/addon.conf
-```
+`updater.conf` in the add-on folder holds the channels, the daily update check and the sources; a direct link
+(`<build>_url=`) replaces a build's source, for when a project moves.
 
 ## Credits
 
-Switch pack, generators and update sources by **Foclabroc**, **DreamerCG** and **Spirit**. The BUA project is GPL-3.0.
+Built on [Switch 2 for Batocera](https://github.com/rmach89/Switch-2-for-Batocera): the launcher hand-off, Switch
+Manager, controller and settings handling come from it. The emulators belong to their own projects.

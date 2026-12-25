@@ -1,0 +1,29 @@
+# Switch emulator updater settings. Switch Manager > Settings changes the channels and auto_update for you.
+
+# Channels: ryujinx canary|stable, citron nightly|stable, nxemu stable|dev
+channel_ryujinx=canary
+channel_citron=nightly
+channel_nxemu=stable
+
+# 1 = check the launched build for an update once a day when a game starts
+auto_update=0
+
+# Eden's build is picked for this computer (steamdeck, rog-ally, amd64 or legacy); set one to force it.
+#eden_arch=amd64
+
+# Sources, if a project moves. Several GitHub repos: comma separated, tried in order.
+#ryujinx_repos=ADEMOLA200/Ryujinx-Canary-Builds
+#citron_nightly_repos=citron-neo/CI
+#citron_repos=citron-neo/emulator
+#kenji_repos=Kenji-NX/Releases
+#sudachi_repo=TechDevangelist/Sudachi-AppImage
+#suyu_repo=suyu-emu/suyu-main
+#nxemu_page=https://www.nxemu.com/downloads.html
+#yuzu_page=https://www.mediafire.com/file/19wtbfrtwrno15z/Yuzu_Linux_AiO.7z/file
+
+# A direct link for one build wins over its source: <build>_url=https://...
+# (an AppImage; Ryujinx and Kenji-NX also take a .tar.gz)
+#kenji_nx_url=
+
+# GitHub allows 60 checks an hour without a token; a read-only token raises that.
+#github_token=

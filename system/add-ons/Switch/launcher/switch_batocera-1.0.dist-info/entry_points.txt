@@ -1,0 +1,2 @@
+[batocera_launch.emulators]
+switchaddon = switch_batocera:SwitchAddon

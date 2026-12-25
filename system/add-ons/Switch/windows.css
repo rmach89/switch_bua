@@ -1,0 +1,25 @@
+/* Switch Manager: progress bars in Joy-Con red, with the step and percentage shown on them */
+progressbar trough {
+    background-color: #3a3b42;
+    background-image: none;
+    border: 1px solid #2a2b31;
+    border-radius: 6px;
+    min-height: 22px;
+}
+progressbar progress {
+    background-color: #ff3c28;
+    background-image: none;
+    border: 1px solid #ff3c28;
+    border-radius: 6px;
+    min-height: 22px;
+    box-shadow: none;
+}
+progressbar text {
+    color: @theme_fg_color;
+    opacity: 1;
+    font-weight: bold;
+    font-size: 110%;
+}
+progressbar trough, progressbar progress {
+    animation: none;
+}

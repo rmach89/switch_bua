@@ -1,0 +1,101 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Opens a Switch emulator from the F1 menu, without a game, to change its settings or add updates and DLC.
+#   switch-open.sh eden      asks Stable, PGO or Nightly (only the installed ones; one installed opens directly)
+#   switch-open.sh yuzu      asks mainline or Early Access
+#   switch-open.sh ryujinx | citron | kenji | nxemu | sudachi | suyu
+# Ported from Switch 2 for Batocera (github.com/rmach89/Switch-2-for-Batocera).
+set -u
+DEST="${SWITCH_ADDON_DIR:-${USERDATA:-/userdata}/system/add-ons/Switch}"
+export SWITCH_ADDON_DIR="$DEST"
+WHICH="${1:-eden}"
+MODE="${2:-}"
+HELPER="$DEST/switch.py"
+
+case "$WHICH" in
+    eden)    TITLE="Eden";    BUILDS=(eden eden_pgo eden_nightly)
+             LABELS=("Stable" "PGO (faster on most CPUs)" "Nightly (newest)") ;;
+    yuzu)    TITLE="Yuzu";    BUILDS=(yuzu yuzu_ea); LABELS=("Mainline" "Early Access") ;;
+    ryujinx) TITLE="Ryujinx";    BUILDS=(ryujinx);    LABELS=("Ryujinx") ;;
+    citron)  TITLE="Citron Neo"; BUILDS=(citron_neo); LABELS=("Citron Neo") ;;
+    kenji)   TITLE="Kenji-NX";   BUILDS=(kenji_nx);   LABELS=("Kenji-NX") ;;
+    nxemu)   TITLE="NxEmu";      BUILDS=(nxemu);      LABELS=("NxEmu") ;;
+    sudachi) TITLE="Sudachi";    BUILDS=(sudachi);    LABELS=("Sudachi") ;;
+    suyu)    TITLE="Suyu";       BUILDS=(suyu);       LABELS=("Suyu") ;;
+    *) echo "Usage: $0 eden|yuzu|ryujinx|citron|kenji|nxemu|sudachi|suyu"; exit 2 ;;
+esac
+
+GUI=""
+command -v yad >/dev/null 2>&1 && GUI=yad
+[[ -z "$GUI" ]] && command -v zenity >/dev/null 2>&1 && GUI=zenity
+
+AVAIL=()
+for i in "${!BUILDS[@]}"; do
+    [[ -n "$(python3 "$HELPER" executable "${BUILDS[$i]}" 2>/dev/null)" ]] && AVAIL+=("$i")
+done
+
+# No pop-up program and not yet in a terminal: reopen in one so the question (or message) can be shown.
+if [[ -z "$GUI" && "$MODE" != --in-terminal ]] && (( ${#AVAIL[@]} != 1 )); then
+    exec "$DEST/switch-terminal.sh" "$0" "$WHICH" --in-terminal
+fi
+
+message() {
+    if [[ -n "$GUI" ]]; then $GUI --info --title="$TITLE" --text="$1" --width=420 2>/dev/null
+    else printf '\n%s\n\n' "$1"; read -r -p "Press Enter to close..." _; fi
+}
+
+choose() {   # prints the chosen index
+    local opts=() i c
+    if [[ -n "$GUI" ]]; then
+        for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
+        if [[ "$GUI" == yad ]]; then
+            yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" --window-icon="$DEST/assets/icon-$WHICH.png" \
+                --column="#" --column="Build" --hide-column=1 --print-column=1 --separator="" \
+                --width=420 --height=300 "${opts[@]}" 2>/dev/null
+        else
+            zenity --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
+                --column="#" --column="Build" --hide-column=1 --print-column=1 \
+                --width=420 --height=300 "${opts[@]}" 2>/dev/null
+        fi
+    else
+        printf '\n%s - which build?\n' "$TITLE" >&2
+        local n=1
+        for i in "${AVAIL[@]}"; do printf '  %d) %s\n' "$n" "${LABELS[$i]}" >&2; n=$((n+1)); done
+        read -r -p "Choose [1-${#AVAIL[@]}]: " c || return 1
+        [[ "$c" =~ ^[0-9]+$ ]] && (( c >= 1 && c <= ${#AVAIL[@]} )) || return 1
+        printf '%s' "${AVAIL[$((c-1))]}"
+    fi
+}
+
+if (( ${#AVAIL[@]} == 0 )); then
+    message "$TITLE is not installed yet. Open Switch Manager (F1 > Applications) and choose Update everything."
+    exit 1
+fi
+if (( ${#AVAIL[@]} == 1 )); then
+    PICK="${AVAIL[0]}"
+else
+    PICK="$(choose)" || exit 0
+    PICK="$(printf '%s' "$PICK" | tr -d '[:space:]|')"
+    [[ -n "$PICK" ]] || exit 0
+fi
+BUILD="${BUILDS[$PICK]}"
+EXE="$(python3 "$HELPER" executable "$BUILD")"
+[[ -x "$EXE" ]] || chmod +x "$EXE" 2>/dev/null
+
+LOG_DIR="${SWITCH_LOG_DIR:-${USERDATA:-/userdata}/system/logs}"
+mkdir -p "$LOG_DIR" 2>/dev/null
+LOG="$LOG_DIR/switch-desktop.log"
+: > "$LOG"
+python3 "$HELPER" prepare "$BUILD" >>"$LOG" 2>&1 || true
+
+COMMAND=("$EXE")
+case "$(python3 "$HELPER" family "$BUILD")" in
+    ryujinx) ROOT="$(python3 "$HELPER" ryujinx-root "$BUILD")"; mkdir -p "$ROOT"; COMMAND+=(--root-data-dir "$ROOT") ;;
+esac
+if [[ "$EXE" == *.AppImage ]] && { [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; }; }; then
+    export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+[[ -n "${DISPLAY:-}" ]] && export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+# Detached, so closing the menu does not close the emulator.
+setsid "${COMMAND[@]}" </dev/null >>"$LOG" 2>&1 &
+exit 0
