@@ -6,7 +6,7 @@ Nintendo Switch emulation for Batocera, built as a clone of the **Switch** entry
 curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/install.sh | bash
 ```
 
-Run it over SSH or from a terminal on Batocera. Requires Batocera 42 or later on x86_64, with userdata on ext4 or btrfs and at least 3 GB free.
+Run it over SSH or from a terminal on Batocera. There are no prompts: it prints progress and installs everything. Requires Batocera 42 or later on x86_64, with userdata on ext4 or btrfs and at least 3 GB free.
 
 ## How BUA does it, and what this copies
 
@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/uninstall.s
 
 ```
 install.sh             install (curl | bash, or run from a checkout)
-uninstall.sh           uninstall: --yes keeps settings, --purge removes them
+uninstall.sh           uninstall: keeps settings; --purge removes them
 lib/install.sh         installer steps
 lib/update.sh          emulator updater (--check shows versions)
 lib/desktop.sh         F1 entries: write / restore (boot) / remove

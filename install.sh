@@ -28,10 +28,6 @@ main() {
       || { echo "Download failed."; return 1; }
   fi
 
-  if [ ! -t 0 ] && ( : </dev/tty ) 2>/dev/null; then
-    bash "$tmp/lib/install.sh" --from "$tmp" "$@" </dev/tty
-  else
-    bash "$tmp/lib/install.sh" --from "$tmp" "$@"
-  fi
+  bash "$tmp/lib/install.sh" --from "$tmp" "$@"
 }
 main "$@"

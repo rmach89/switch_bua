@@ -52,8 +52,6 @@ log() {
 }
 die() { log "ERROR: $*"; exit 1; }
 
-have_dialog() { [ -t 0 ] && [ -t 1 ] && command -v dialog >/dev/null 2>&1; }
-
 batocera_major() {
   command -v batocera-es-swissknife >/dev/null 2>&1 || return 0
   batocera-es-swissknife --version 2>/dev/null | grep -oE '^[0-9]+' | head -n1

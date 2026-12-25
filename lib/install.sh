@@ -7,27 +7,25 @@
 #   - every emulator + the updater + an uninstaller in the F1 menu
 #   - a real uninstaller (BUA's switch_uninstall.sh is an empty stub)
 #
-#   install.sh --from <unpacked repo> [--yes] [--no-emulators]
+#   install.sh --from <unpacked repo> [--no-emulators]
+# Plain terminal output, no prompts: it just installs.
 
 set -u
 SRC_LIB="$(dirname "$(readlink -f "$0")")"
 . "$SRC_LIB/common.sh"
 
-FROM=""; YES=0; NO_EMUS=0
+FROM=""; NO_EMUS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --from) FROM="$2"; shift 2 ;;
-    --yes|-y) YES=1; shift ;;
+    --yes|-y) shift ;;   # accepted for old commands; there are no prompts
     --no-emulators) NO_EMUS=1; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
 [ -n "$FROM" ] || FROM="$(dirname "$SRC_LIB")"
-have_dialog || YES=1
-TITLE="Switch for Batocera"
-
-say() { if [ $YES = 1 ]; then echo -e "\n$1\n"; else dialog --title "$TITLE" --msgbox "$1" 0 0; fi; }
-step() { log "== $*"; [ $YES = 1 ] || dialog --title "$TITLE" --infobox "\n$*..." 5 60; }
+say() { echo -e "\n$1\n"; }
+step() { log "== $*"; }
 
 # ---------------------------------------------------------------------------
 preflight() {
@@ -41,9 +39,6 @@ preflight() {
   ln -s / "$t" 2>/dev/null && rm -f "$t" || die "Your userdata drive can't hold symlinks (exFAT/NTFS). The Switch pack needs ext4 or btrfs."
   local free; free="$(df -Pm "$USERDATA" | awk 'NR==2{print $4}')"
   [ "${free:-0}" -ge 3072 ] || die "Need at least 3 GB free on userdata (have ${free:-?} MB)."
-  if [ $YES = 0 ]; then
-    dialog --title "$TITLE" --yesno "This installs Switch emulation:\n\n- Foclabroc's Switch pack (launcher + controller config)\n- Eden, Eden PGO, Eden Nightly, Citron, Ryujinx\n- F1 menu entries for each emulator, the updater and the uninstaller\n\nYour keys, firmware, games and saves are kept.\n\nContinue?" 0 0 || { clear; exit 0; }
-  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -223,11 +218,7 @@ EOF
 install_emulators() {
   [ $NO_EMUS = 1 ] && return 0
   step "Downloading emulators (this can take a few minutes)"
-  if [ $YES = 1 ]; then "$ADDON_BIN/update.sh"
-  else
-    ( "$ADDON_BIN/update.sh"; echo $? > "$ADDON/.rc" ) 2>&1 | dialog --title "Downloading emulators" --progressbox 20 90
-    return "$(cat "$ADDON/.rc" 2>/dev/null || echo 1)"
-  fi
+  "$ADDON_BIN/update.sh"
 }
 
 summary() {
@@ -254,5 +245,4 @@ install_emulators; rc=$?
 "$ADDON_BIN/desktop.sh" write
 curl -fs http://127.0.0.1:1234/reloadgames >/dev/null 2>&1
 summary $rc
-[ $YES = 1 ] || clear
 exit $rc

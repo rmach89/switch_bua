@@ -2,23 +2,15 @@
 # Remove Switch emulation installed by switch_bua (or BUA/Foclabroc).
 # Always kept: games (roms/switch), keys + firmware (bios/switch), saves (saves/switch).
 #
-#   uninstall.sh          ask whether to also delete emulator settings
-#   uninstall.sh --yes    remove program files, keep emulator settings
+#   uninstall.sh          remove program files, keep emulator settings
 #   uninstall.sh --purge  also delete emulator settings and shader caches
+# No prompts.
 
 set -u
 . "$(dirname "$(readlink -f "$0")")/common.sh"
 
-MODE=ask
-case "${1:-}" in --yes|-y) MODE=keep ;; --purge) MODE=purge ;; esac
-[ $MODE = ask ] && ! have_dialog && MODE=keep
-
-if [ $MODE = ask ]; then
-  dialog --title "Switch Uninstall" --yesno "Remove Switch emulation?\n\nYour games, keys, firmware and saves will be kept." 0 0 || { clear; exit 0; }
-  if dialog --title "Switch Uninstall" --defaultno --yesno "Also delete emulator settings and shader caches?\n\n(Choose No if you might reinstall.)" 0 0
-  then MODE=purge; else MODE=keep; fi
-  clear
-fi
+MODE=keep
+case "${1:-}" in --purge) MODE=purge ;; esac
 
 echo "Removing Switch emulation ($MODE)..."
 GL="$ADDON_BIN/gamelist.py"; [ -f "$GL" ] || GL=""
