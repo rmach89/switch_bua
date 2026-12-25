@@ -148,7 +148,7 @@ bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--r
 
 ## Online play (Emuendo)
 
-[Emuendo](https://emuendo.duckdns.org/setup), made by **Klova5**, is a private online server for Mario Kart 8 Deluxe, Super Smash Bros.
+[Emuendo](https://emuendo.duckdns.org/setup) is a private online server for Mario Kart 8 Deluxe, Super Smash Bros.
 Ultimate and Splatoon 2 through Ryujinx, created and hosted by **Klova5** for friends and family. It works by invite.
 
 **Switch Manager > Online play (Emuendo)** runs Emuendo's own setup, downloaded from the Emuendo server each time so
