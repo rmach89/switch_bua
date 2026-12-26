@@ -706,8 +706,7 @@ def es_apps_gamelist():
     if wanted:
         if folder_node is None:
             folder_node = ET.SubElement(root, "folder")
-        # the leading space sorts the folder above the games
-        for key, value in (("path", "./Switch Apps"), ("name", " Switch Apps"),
+        for key, value in (("path", "./Switch Apps"), ("name", "Switch Apps"),
                            ("desc", "The emulators' windows, the home menu and Switch Manager."),
                            ("image", str(APP_ART / "manager-box.png"))):
             child = folder_node.find(key)

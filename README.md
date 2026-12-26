@@ -117,8 +117,7 @@ The same entries are in EmulationStation's Switch list, in a **Switch Apps** fol
 emulator, Switch Home Menu and Switch Manager, opened with the controller like a game (EmulationStation comes back when
 the window closes), each with its own box art, logo and description. They are small `.switchapp` files in
 `/userdata/roms/switch/Switch Apps`, kept in step with the F1 menu; their lines in the Switch `gamelist.xml` are kept
-up to date (your games' lines are not touched; the first change keeps `gamelist.xml.switch-bak`). The folder is named
-" Switch Apps" there, with a leading space, so it sorts above the games. **Switch Manager > Settings > Switch Apps in
+up to date (your games' lines are not touched; the first change keeps `gamelist.xml.switch-bak`). **Switch Manager > Settings > Switch Apps in
 EmulationStation** chooses which entries it shows (untick all to turn the folder off); the F1 menu keeps them all.
 
 Batocera rebuilds `/usr/share` at every boot, so a small service, `/userdata/system/services/switch`, links the
