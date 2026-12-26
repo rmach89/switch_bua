@@ -238,14 +238,23 @@ def eden(kind):
     arch = eden_arch()
     build = "clang-pgo" if kind == "pgo" else "gcc-standard"
     if kind == "nightly":
-        info = get_json(setting("eden_nightly_json", "https://nightly.eden-emu.dev/latest/release.json"))
-        tag = info.get("tag_name") or ""
-        base = (info.get("base") or "https://nightly.eden-emu.dev").rstrip("/")
-        short = tag.split(".", 1)[1] if "." in tag else tag
-        if not tag:
-            raise LookupError("the nightly server gave no build")
-        return Release(f"nightly-{short}", f"{base}/{tag}/Eden-Linux-{short}-{arch}-{build}.AppImage",
-                       source="nightly.eden-emu.dev")
+        try:
+            info = get_json(setting("eden_nightly_json", "https://nightly.eden-emu.dev/latest/release.json"))
+            tag = info.get("tag_name") or ""
+            base = (info.get("base") or "https://nightly.eden-emu.dev").rstrip("/")
+            short = tag.split(".", 1)[1] if "." in tag else tag
+            if not tag:
+                raise LookupError("the nightly server gave no build")
+            return Release(f"nightly-{short}", f"{base}/{tag}/Eden-Linux-{short}-{arch}-{build}.AppImage",
+                           source="nightly.eden-emu.dev")
+        except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
+            # some networks can't reach nightly.eden-emu.dev; the same builds are on Eden's code server
+            log(f"  nightly.eden-emu.dev: {getattr(e, 'reason', e)}; trying git.eden-emu.dev")
+            found = forgejo_release("https://git.eden-emu.dev/api/v1", setting("eden_nightly_repo", "eden-ci/nightly"),
+                                    [rf"-{re.escape(arch)}-{build}\.AppImage$", rf"-amd64-{build}\.AppImage$"])
+            tag = found.version.split("@", 1)[0]
+            found.version = f"nightly-{tag.split('.', 1)[1] if '.' in tag else tag}"  # same as the nightly server's
+            return found
     try:
         info = get_json(setting("eden_json", "https://stable.eden-emu.dev/latest/release.json"))
         tag = info.get("tag_name") or ""
