@@ -6,13 +6,13 @@
        switch-pads.py ryujinx <game>   (SWITCH_RYUJINX_CONFIG: the Config.json)
 SWITCH_PLAYERS: the controllers EmulationStation gave, as JSON.
 
-yuzu family (Eden, Citron Neo, Sudachi, Suyu, Yuzu): each player's controller is looked up in EmulationStation's
+yuzu family (Eden, Sudachi, Suyu, Yuzu): each player's controller is looked up in EmulationStation's
 controller settings (es_input.cfg) and written as [Controls] keys by EmulationStation's button numbers, as
 Batocera does for its emulators. EmulationStation names the face buttons by their place on a Nintendo pad (A
 right, B bottom), so they go to the same Switch buttons. Batocera's hotkey becomes Home when it is a button of
 its own.
 
-Ryujinx family (Ryujinx, Kenji-NX): each player gets an SDL controller entry in input_config. Those emulators
+Ryujinx: each player gets an SDL controller entry in input_config. Those emulators
 read buttons by their place (SDL's GameController names), so only the controller's id is needed.
 
 Exit codes: 0 controllers written, 3 nothing to set up (the emulator's own setup stays), 1 error."""

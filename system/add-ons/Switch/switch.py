@@ -50,7 +50,7 @@ SYSTEM = "switch"
 # build -> name shown everywhere
 BUILDS = {
     "eden": "Eden", "eden_pgo": "Eden PGO", "eden_nightly": "Eden Nightly",
-    "ryujinx": "Ryujinx", "ryujinx_emuendo": "Ryujinx (Emuendo)", "citron_neo": "Citron Neo", "kenji_nx": "Kenji-NX", "nxemu": "NxEmu",
+    "ryujinx": "Ryujinx", "ryujinx_emuendo": "Ryujinx (Emuendo)", "nxemu": "NxEmu",
     "sudachi": "Sudachi", "suyu": "Suyu", "yuzu": "Yuzu", "yuzu_ea": "Yuzu Early Access",
 }
 # Downloaded only when asked for in Switch Manager > Optional emulators
@@ -60,30 +60,28 @@ OPTIONAL = ("sudachi", "suyu", "yuzu", "yuzu_ea")
 EMULATORS = {
     "eden": ("eden", "eden_pgo", "eden_nightly"),
     "ryujinx": ("ryujinx", "ryujinx_emuendo"),
-    "citron": ("citron_neo",),
-    "kenji": ("kenji_nx",),
     "nxemu": ("nxemu",),
     "sudachi": ("sudachi",),
     "suyu": ("suyu",),
     "yuzu": ("yuzu", "yuzu_ea"),
 }
 # How each build keeps its settings: the yuzu family (qt-config.ini), the Ryujinx family (Config.json), NxEmu.
-FAMILY = {"eden": "yuzu", "eden_pgo": "yuzu", "eden_nightly": "yuzu", "citron_neo": "yuzu", "sudachi": "yuzu",
-          "suyu": "yuzu", "yuzu": "yuzu", "yuzu_ea": "yuzu", "ryujinx": "ryujinx", "ryujinx_emuendo": "ryujinx", "kenji_nx": "ryujinx",
+FAMILY = {"eden": "yuzu", "eden_pgo": "yuzu", "eden_nightly": "yuzu", "sudachi": "yuzu",
+          "suyu": "yuzu", "yuzu": "yuzu", "yuzu_ea": "yuzu", "ryujinx": "ryujinx", "ryujinx_emuendo": "ryujinx",
           "nxemu": "nxemu"}
 # yuzu family: the folder name under ~/.config and ~/.local/share (all Eden builds share one)
-YUZU_FOLDERS = {"eden": "eden", "eden_pgo": "eden", "eden_nightly": "eden", "citron_neo": "citron",
+YUZU_FOLDERS = {"eden": "eden", "eden_pgo": "eden", "eden_nightly": "eden",
                 "sudachi": "sudachi", "suyu": "suyu", "yuzu": "yuzu", "yuzu_ea": "yuzu"}
 # Ryujinx family: the data folder, given to the emulator with --root-data-dir.
 # Ryujinx (Emuendo), set up in Switch Manager > Online play, shares the regular Ryujinx's folder.
-RYUJINX_ROOTS = {"ryujinx": CONFIG_ROOT / "Ryujinx", "kenji_nx": CONFIG_ROOT / "Kenji-NX"}
+RYUJINX_ROOTS = {"ryujinx": CONFIG_ROOT / "Ryujinx"}
 # Other Switch add-ons' emulator and core names (Foclabroc's pack, BUA, the first switch_bua) -> our build
 OLD_NAMES = {"eden-emu": "eden", "eden-pgo": "eden_pgo", "eden-nightly": "eden_nightly",
-             "ryujinx-emu": "ryujinx", "citron-emu": "citron_neo", "sudachi-emu": "sudachi",
+             "ryujinx-emu": "ryujinx", "sudachi-emu": "sudachi",
              "suyu-emu": "suyu", "yuzu-emu": "yuzu", "yuzu-ea": "yuzu_ea", "yuzu-early-access": "yuzu_ea"}
 # Emulator projects that offer a stable or a newer channel (Switch Manager > Settings > Emulator builds)
-PROJECTS = {"ryujinx": "Ryujinx", "citron": "Citron Neo", "nxemu": "NxEmu"}
-CHANNELS = {"ryujinx": ("canary", "stable"), "citron": ("nightly", "stable"), "nxemu": ("stable", "dev")}
+PROJECTS = {"ryujinx": "Ryujinx", "nxemu": "NxEmu"}
+CHANNELS = {"ryujinx": ("canary", "stable"), "nxemu": ("stable", "dev")}
 SAVE_FAMILY = {"yuzu": "yuzu", "ryujinx": "ryujinx"}
 EXTERNAL_OPTION = "switch_external_content"
 DRIVER_CACHES = ("mesa_shader_cache", "mesa_shader_cache_db", "nvidia", "radv_builtin_shaders")
@@ -173,10 +171,6 @@ def normalize(build):
     build = OLD_NAMES.get(build.replace("_", "-"), build)
     if build in EMULATORS and build not in BUILDS:
         build = EMULATORS[build][0]
-    if build == "citron":
-        build = "citron_neo"
-    if build == "kenji":
-        build = "kenji_nx"
     return build if build in BUILDS else ""
 
 
@@ -196,7 +190,7 @@ def executable(build):
         named = update_state().get("builds", {}).get(build, {}).get("program")
         if named and (folder / named).is_file():
             return folder / named
-        for name in ("Ryujinx", "Kenji-NX", "kenji-nx", "Ryujinx.sh", "nxemu", "AppRun"):
+        for name in ("Ryujinx", "Ryujinx.sh", "nxemu", "AppRun"):
             for found in sorted(folder.rglob(name)):
                 if found.is_file() and os.access(found, os.X_OK):
                     return found
@@ -436,7 +430,7 @@ def prepare(build):
 
 ICON_DIR = HOME / "icons"
 # a picture of the emulator's own: the app icon its AppImage carries, or one in its unpacked folder
-ICON_NAMES = re.compile(r"(?i)(eden|yuzu|suyu|sudachi|citron|ryujinx|kenji|nxemu|logo|icon)")
+ICON_NAMES = re.compile(r"(?i)(eden|yuzu|suyu|sudachi|ryujinx|nxemu|logo|icon)")
 
 
 def _picture(path):

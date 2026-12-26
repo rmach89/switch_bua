@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Apply the Switch settings chosen in EmulationStation to a Ryujinx-family emulator's Config.json (Ryujinx,
-Kenji-NX) before a game starts.
+"""Apply the Switch settings chosen in EmulationStation to Ryujinx's Config.json before a game starts.
 
 Only keys the emulator's own Config.json already has are written, so a newer or older build never gets a key it
 does not know. A setting left on its default in ES gets back the emulator's own value, unless it was changed in

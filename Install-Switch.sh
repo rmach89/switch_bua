@@ -6,7 +6,7 @@
 # Run from the package folder (install.sh does this for you):
 #   bash Install-Switch.sh [--no-download] [--only eden,eden_pgo,ryujinx,...]
 #
-# Builds: eden eden_pgo eden_nightly ryujinx citron_neo kenji_nx nxemu
+# Builds: eden eden_pgo eden_nightly ryujinx nxemu
 # Optional (Switch Manager > Optional emulators, or --only): sudachi suyu yuzu yuzu_ea
 #
 # Exit codes: 0 ok, 1 install error, 2 installed but the check found problems.
@@ -69,6 +69,12 @@ done
 for f in ryujinx_config eden_config citron_config eden_qlaunch; do
     remove_old "$ROM_DIR/$f.xci_config"; remove_old "$ROM_DIR/$f.xci_config.keys"
 done
+# Citron Neo and Kenji-NX, which this add-on no longer installs (their servers turn downloads away)
+for f in citron_neo kenji_nx; do
+    rm -rf "$DEST/emulators/$f.AppImage" "$DEST/emulators/$f" "$DEST/icons/$f".{png,svg,stamp}
+done
+rm -rf "$DEST/manual" "$APPS_USER/switch-citron.desktop" "$APPS_USER/switch-kenji.desktop" \
+       "$APPS_SYS/switch-citron.desktop" "$APPS_SYS/switch-kenji.desktop"
 # the first switch_bua (switch-addon) and batocera-nx
 remove_old "$USERDATA/system/switch-addon"
 remove_old "$USERDATA/system/nx"

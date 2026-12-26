@@ -4,7 +4,7 @@
 """
 Switch emulator updater for Batocera.
 
-Builds: eden, eden_pgo, eden_nightly, ryujinx, citron_neo, kenji_nx, nxemu
+Builds: eden, eden_pgo, eden_nightly, ryujinx, nxemu
 Optional (only when asked for): sudachi, suyu, yuzu, yuzu_ea
 
 Each build is kept under a fixed name in the add-on's emulators/ folder (<build>.AppImage, or <build>/ for a
@@ -148,40 +148,9 @@ def request(url, accept=None):
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20 if AUTO_MODE else 120)
 
 
-# Some self-hosted servers (Citron Neo's, behind Cloudflare) turn away Python's own HTTP client; curl gets through.
-CURL_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
-
-
-def curl(url, dest=None, accept=None):
-    """Fetches with curl: the text, or into dest. Raises OSError when curl is missing or fails."""
-    program = shutil.which("curl")
-    if not program:
-        raise OSError("curl is not installed")
-    command = [program, "-fsSL", "--retry", "2", "-A", CURL_AGENT, "--max-time", "60" if dest is None else "3600"]
-    if accept:
-        command += ["-H", f"Accept: {accept}"]
-    command += (["-o", str(dest)] if dest is not None else []) + [url]
-    done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-    if done.returncode != 0:
-        raise OSError(f"curl: {done.stderr.decode('utf-8', 'replace').strip() or 'exit ' + str(done.returncode)}")
-    return done.stdout.decode("utf-8", errors="replace")
-
-
 def get_text(url, accept=None):
-    try:
-        with request(url, accept) as r:
-            return r.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        if e.code not in (403, 429, 503):
-            raise
-        return curl(url, accept=accept)
-    except (urllib.error.URLError, OSError) as e:
-        if "api.github.com" in url:
-            raise
-        try:
-            return curl(url, accept=accept)
-        except OSError:
-            raise e from None
+    with request(url, accept) as r:
+        return r.read().decode("utf-8", errors="replace")
 
 
 def get_json(url, accept="application/json"):
@@ -251,7 +220,7 @@ def forgejo_release(api, repo, patterns):
 
 
 def published_sha256(assets, name):
-    """The file's SHA-256 from a SHA256SUMS file in the same release (Citron publishes one), else None."""
+    """The file's SHA-256 from a SHA256SUMS file in the same release, else None."""
     for a in assets:
         if re.search(r"(?i)sha256sums(\.txt)?$", a.get("name", "")):
             with contextlib.suppress(urllib.error.URLError, OSError, ValueError):
@@ -307,86 +276,6 @@ def ryujinx():
                                patterns)
 
 
-def forgejo_first(api, repos, patterns):
-    """forgejo_release over several repos on one server, in order."""
-    errors = []
-    for repo in repos:
-        try:
-            return forgejo_release(api, repo, patterns)
-        except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
-            errors.append(f"{repo}: {getattr(e, 'reason', e)}")
-    raise LookupError("; ".join(errors) or "no repository to look in")
-
-
-# Servers that only let web browsers download (Citron Neo's sits behind Cloudflare's browser check): a file
-# downloaded by hand in one of these folders is installed instead. Newest matching file wins.
-MANUAL_DIR = ADDON_DIR / "manual"
-DROP_DIRS = (MANUAL_DIR, Path(os.environ.get("USERDATA", "/userdata")) / "system/Downloads")
-
-
-def local_file(patterns):
-    """The newest file in DROP_DIRS matching the patterns (tried in order), as a Release, or None."""
-    for pattern in patterns:
-        found = []
-        for folder in DROP_DIRS:
-            with contextlib.suppress(OSError):
-                found += [f for f in folder.iterdir() if f.is_file() and re.search(pattern, f.name, re.I)]
-        if found:
-            newest = max(found, key=lambda f: f.stat().st_mtime)
-            info = newest.stat()
-            return Release(f"file:{newest.name}:{info.st_size}", newest.resolve().as_uri(), newest.name,
-                           info.st_size, source=f"downloaded by hand: {newest}")
-    return None
-
-
-def or_local_file(name, page, patterns, fetch):
-    """fetch() from the project's server; when that fails, a file downloaded by hand; else why, and what to do."""
-    try:
-        return fetch()
-    except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
-        found = local_file(patterns)
-        if found:
-            log(f"  {name}: its server only lets web browsers download; using {found.name}, downloaded by hand")
-            return found
-        raise LookupError(f"{name}'s server only lets web browsers download ({getattr(e, 'reason', e)}). "
-                          f"Download the Linux AppImage from {page} in a browser, put it in {MANUAL_DIR} "
-                          f"(or /userdata/system/Downloads), and run Update everything again") from None
-
-
-def citron():
-    """Citron Neo from its own server (git.mythrax-rs.org; its GitHub was taken down in November 2026):
-    nightly builds in Citron-NEO/CI, dated releases in Citron-NEO/emulator."""
-    # x86-64-v3 CPUs (AVX2 and friends) get the v3 build, others the regular x86_64 one. Names seen:
-    # Citron-linux-nightly-<commit>-v3.AppImage / -x86_64.AppImage, and the older
-    # citron_nightly-<commit>-linux-x86_64_v3.AppImage / -linux-x86_64-use-nopgo.AppImage
-    v3 = [r"^(?!.*aarch64).*linux.*[-_]v3\.AppImage$", r"^(?!.*aarch64).*x86_64_v3\.AppImage$"]
-    regular = [r"^(?!.*aarch64)(?!.*v3).*linux.*x86_64\.AppImage$",
-               r"^(?!.*aarch64)(?!.*v3).*linux.*x86_64.*\.AppImage$"]
-    patterns = (v3 if CPU_V3 else []) + regular
-    # the old GitHub names (taken down) are skipped if an older updater.conf still has them
-    split = lambda value: [r.strip() for r in value.split(",") if r.strip() and not r.strip().startswith("citron-neo/")]
-    nightly = split(setting("citron_nightly_repos", "Citron-NEO/CI"))
-    stable = split(setting("citron_repos", "Citron-NEO/emulator"))
-    nightly, stable = nightly or ["Citron-NEO/CI"], stable or ["Citron-NEO/emulator"]
-    repos = (stable + nightly) if channel("citron", "nightly") == "stable" else (nightly + stable)
-    api = setting("citron_api", "https://git.mythrax-rs.org/api/v1")
-    hand = ["(?=.*citron)" + p for p in patterns]  # a Citron file, not any AppImage
-    return or_local_file("Citron Neo", f"{api.split('/api')[0]}/{repos[0]}/releases", hand,
-                         lambda: forgejo_first(api, repos, patterns))
-
-
-def kenji():
-    """Kenji-NX from git.ryujinx.app (projects/Kenji-NX; its GitHub is gone)."""
-    repos = [r.strip() for r in setting("kenji_repos", "projects/Kenji-NX").split(",")
-             if r.strip() and r.strip() != "Kenji-NX/Releases"] or ["projects/Kenji-NX"]
-    api = setting("kenji_api", "https://git.ryujinx.app/api/v1")
-    patterns = [r"linux_x64\.AppImage$", r"linux.*(x64|x86_64).*\.AppImage$",
-                r"linux_x64\.tar\.gz$", r"linux.*(x64|x86_64).*\.tar\.gz$"]
-    return or_local_file("Kenji-NX", f"{api.split('/api')[0]}/{repos[0]}/releases",
-                         [r"^kenji.*linux.*(x64|x86_64).*\.(AppImage|tar\.gz)$"],
-                         lambda: forgejo_first(api, repos, patterns))
-
-
 def nxemu():
     """NxEmu from nxemu.com's download page: the stable release, or the development build."""
     page = get_text(setting("nxemu_page", "https://www.nxemu.com/downloads.html"))
@@ -437,8 +326,6 @@ BUILDS = {
     "eden_pgo": (lambda: eden("pgo"), "appimage"),
     "eden_nightly": (lambda: eden("nightly"), "appimage"),
     "ryujinx": (ryujinx, "any"),
-    "citron_neo": (citron, "appimage"),
-    "kenji_nx": (kenji, "any"),
     "nxemu": (nxemu, "appimage"),
     "sudachi": (sudachi, "appimage"),
     "suyu": (suyu, "appimage"),
@@ -449,7 +336,7 @@ OPTIONAL = {"sudachi", "suyu", "yuzu", "yuzu_ea"}
 # Set up and updated by Emuendo's own setup (Switch Manager > Online play), not here
 ONLINE_BUILDS = {"ryujinx_emuendo"}
 # the program inside an archive, by name
-PROGRAMS = ("Ryujinx", "Kenji-NX", "kenji-nx", "Ryujinx.sh", "nxemu")
+PROGRAMS = ("Ryujinx", "Ryujinx.sh", "nxemu")
 
 
 def finder(build):
@@ -508,35 +395,6 @@ def download(release, staging):
             if h.hexdigest() != release.sha256.lower():
                 raise RuntimeError("SHA-256 mismatch: download corrupted or tampered with")
             log("  SHA-256 checked")
-        if not kind_of(tmp):
-            raise RuntimeError("the download is not an AppImage or an archive (an error page?)")
-        return tmp, total, h.hexdigest()
-    except urllib.error.HTTPError as e:
-        tmp.unlink(missing_ok=True)
-        if e.code not in (403, 429, 503) or not shutil.which("curl"):
-            raise
-        return download_with_curl(release, tmp)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
-
-
-def download_with_curl(release, tmp):
-    """The same download through curl, for servers that turn Python away."""
-    log("  the server turned the updater away; trying with curl ...")
-    try:
-        curl(release.url, tmp, "application/octet-stream")
-        total = tmp.stat().st_size
-        h = hashlib.sha256()
-        with open(tmp, "rb") as file:
-            for chunk in iter(lambda: file.read(1 << 20), b""):
-                h.update(chunk)
-        if release.size and total != release.size:
-            raise RuntimeError(f"size mismatch: got {total}, expected {release.size}")
-        if total < MIN_BYTES:
-            raise RuntimeError(f"download too small to be an emulator ({total:,} bytes; an error page?)")
-        if release.sha256 and h.hexdigest() != release.sha256.lower():
-            raise RuntimeError("SHA-256 mismatch: download corrupted or tampered with")
         if not kind_of(tmp):
             raise RuntimeError("the download is not an AppImage or an archive (an error page?)")
         return tmp, total, h.hexdigest()

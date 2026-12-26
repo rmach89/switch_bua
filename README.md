@@ -6,7 +6,7 @@
 
 <p align="center">
   Adds a <b>Switch</b> system to Batocera's EmulationStation, running <b>Eden</b> (Stable, PGO and Nightly),
-  <b>Ryujinx</b>, <b>Citron Neo</b>, <b>Kenji-NX</b> and <b>NxEmu</b>, with <b>Sudachi</b>, <b>Suyu</b> and
+  <b>Ryujinx</b> and <b>NxEmu</b>, with <b>Sudachi</b>, <b>Suyu</b> and
   <b>Yuzu</b> as optional extras. Games start through Batocera's own launcher, with per-game settings, automatic
   controllers, saves in <code>/userdata/saves</code>, and <b>Switch Manager</b> for updates, settings and
   uninstalling.
@@ -52,8 +52,6 @@ add-on's names.
 |---|---|---|
 | **Eden** | Stable (`eden`), PGO (`eden_pgo`), Nightly (`eden_nightly`) | [stable.eden-emu.dev](https://stable.eden-emu.dev) / [nightly.eden-emu.dev](https://nightly.eden-emu.dev), else [git.eden-emu.dev](https://git.eden-emu.dev/eden-emu/eden). The Steam Deck, ROG Ally, x86-64-v3 or older-CPU build is picked for the computer. |
 | **Ryujinx** | `ryujinx` | Canary: [ADEMOLA200/Ryujinx-Canary-Builds](https://github.com/ADEMOLA200/Ryujinx-Canary-Builds/releases), else [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary). Stable: [git.ryujinx.app/ryubing/ryujinx](https://git.ryujinx.app/ryubing/ryujinx). |
-| **Citron Neo** | `citron_neo` | Its own server, [git.mythrax-rs.org/Citron-NEO](https://git.mythrax-rs.org/Citron-NEO/emulator/releases) (its GitHub was taken down in November 2026). Nightly: `Citron-NEO/CI`. Stable: `Citron-NEO/emulator`. The x86-64-v3 build on CPUs that support it. |
-| **Kenji-NX** | `kenji_nx` | [git.ryujinx.app/projects/Kenji-NX](https://git.ryujinx.app/projects/Kenji-NX/releases) |
 | **NxEmu** | `nxemu` | [nxemu.com](https://www.nxemu.com/downloads.html): the stable release, or the development build |
 
 **Optional**, from **Switch Manager > Optional emulators**. These are no longer developed:
@@ -81,11 +79,11 @@ emulator's own window, and a game's own choice wins over the system's.
 
 | Emulators | Options |
 |---|---|
-| Eden, Citron Neo, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
-| Ryujinx, Kenji-NX | console mode, memory, language, region, audio; graphics API, resolution, VSync, aspect ratio, anti-aliasing, upscaling filter, FSR sharpness; anisotropic filtering, shader cache, texture recompression, macro HLE; PPTC cache, memory manager |
+| Eden, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
+| Ryujinx | console mode, memory, language, region, audio; graphics API, resolution, VSync, aspect ratio, anti-aliasing, upscaling filter, FSR sharpness; anisotropic filtering, shader cache, texture recompression, macro HLE; PPTC cache, memory manager |
 | all | updates and DLC from the games folder, controllers (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), and Batocera's power mode, CPU cores, TDP, platform profile and video mode |
 
-Ryujinx and Kenji-NX only get options their own `Config.json` already has, so a newer or older build never gets a
+Ryujinx only gets options its own `Config.json` already has, so a newer or older build never gets a
 setting it doesn't know. Their options apply from the second start: the first start makes `Config.json`.
 
 **Starting games.** A game starts through Batocera's own launcher (batocera-launch, or emulatorlauncher on Batocera
@@ -98,8 +96,8 @@ add-on. If a game doesn't start, EmulationStation shows why, with the log at
 **Updates and DLC** (`.nsp`, `.xci`, `.nsz`, `.xcz`) can sit in `/userdata/roms/switch`: with **UPDATES AND DLC** on
 (the default), the emulators use them without installing them.
 
-**Saves** are kept in `/userdata/saves/switch`: `yuzu/` is shared by Eden, Citron Neo, Sudachi, Suyu and Yuzu, and
-`ryujinx/` by Ryujinx and Kenji-NX, so a game's saves follow it between emulators of the same family. The
+**Saves** are kept in `/userdata/saves/switch`: `yuzu/` is shared by Eden, Sudachi, Suyu and Yuzu, and
+`ryujinx/` by Ryujinx, so a game's saves follow it between emulators of the same family. The
 emulators' own save folders become links there, and saves already in an emulator are moved over the first time.
 NxEmu keeps its own.
 
@@ -129,8 +127,7 @@ cancels, X closes, Y does the window's extra button.
 - **Show the last game log**.
 - **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
   glitches after an emulator update.
-- **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, Citron Neo Nightly or Stable, NxEmu
-  stable or development); updates and DLC; emulator updates when a game starts; window style.
+- **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; window style.
 - **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves
   and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
 
@@ -142,12 +139,6 @@ python3 /userdata/system/add-ons/Switch/Switch-Updater.py --update
 python3 /userdata/system/add-ons/Switch/Switch-Updater.py --install-missing --only sudachi,yuzu
 bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--remove-settings]
 ```
-
-Citron Neo's server only lets web browsers download (a Cloudflare browser check), and so may Kenji-NX's. When the
-updater is turned away, download the Linux AppImage in a browser, put it in
-`/userdata/system/add-ons/Switch/manual` (on the network share: `system/add-ons/Switch/manual`) or
-`/userdata/system/Downloads`, and run **Update everything** again: it installs that file. For Citron Neo take the
-`-v3` AppImage on a CPU with AVX2, otherwise the `-x86_64` one; the updater skips a v3 file on an older CPU.
 
 `updater.conf` in the add-on folder holds the channels, the daily update check and the sources; a direct link
 (`<build>_url=`) replaces a build's source, for when a project moves.

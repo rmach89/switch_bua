@@ -4,7 +4,7 @@
 #   switch-open.sh eden      asks Stable, PGO or Nightly (only the installed ones; one installed opens directly)
 #   switch-open.sh yuzu      asks mainline or Early Access
 #   switch-open.sh ryujinx   asks Ryujinx or Ryujinx (Emuendo) when Online play is set up
-#   switch-open.sh citron | kenji | nxemu | sudachi | suyu
+#   switch-open.sh nxemu | sudachi | suyu
 # Ported from Switch 2 for Batocera (github.com/rmach89/Switch-2-for-Batocera).
 set -u
 DEST="${SWITCH_ADDON_DIR:-${USERDATA:-/userdata}/system/add-ons/Switch}"
@@ -19,12 +19,10 @@ case "$WHICH" in
     yuzu)    TITLE="Yuzu";    BUILDS=(yuzu yuzu_ea); LABELS=("Mainline" "Early Access") ;;
     ryujinx) TITLE="Ryujinx";    BUILDS=(ryujinx ryujinx_emuendo)
              LABELS=("Ryujinx" "Ryujinx (Emuendo) - online play") ;;
-    citron)  TITLE="Citron Neo"; BUILDS=(citron_neo); LABELS=("Citron Neo") ;;
-    kenji)   TITLE="Kenji-NX";   BUILDS=(kenji_nx);   LABELS=("Kenji-NX") ;;
     nxemu)   TITLE="NxEmu";      BUILDS=(nxemu);      LABELS=("NxEmu") ;;
     sudachi) TITLE="Sudachi";    BUILDS=(sudachi);    LABELS=("Sudachi") ;;
     suyu)    TITLE="Suyu";       BUILDS=(suyu);       LABELS=("Suyu") ;;
-    *) echo "Usage: $0 eden|yuzu|ryujinx|citron|kenji|nxemu|sudachi|suyu"; exit 2 ;;
+    *) echo "Usage: $0 eden|yuzu|ryujinx|nxemu|sudachi|suyu"; exit 2 ;;
 esac
 
 GUI=""
