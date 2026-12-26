@@ -577,7 +577,8 @@ def shader_caches():
     found = {}
     for folder in sorted(set(YUZU_FOLDERS.values())):
         name = next(BUILDS[b] for b, f in YUZU_FOLDERS.items() if f == folder).split(" ")[0]
-        for base in (DATA_ROOT / folder / "shader", CACHE_ROOT / folder / "shader"):
+        # newer Eden builds keep them in cache/shader inside the data folder; older ones in shader
+        for base in (DATA_ROOT / folder / "shader", DATA_ROOT / folder / "cache/shader", CACHE_ROOT / folder / "shader"):
             if not base.is_dir():
                 continue
             for item in base.iterdir():
