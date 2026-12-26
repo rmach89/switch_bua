@@ -91,8 +91,8 @@ python3 "$HELPER" prepare "$BUILD" >>"$LOG" 2>&1 || true
 COMMAND=("$EXE")
 case "$(python3 "$HELPER" family "$BUILD")" in
     ryujinx) ROOT="$(python3 "$HELPER" ryujinx-root "$BUILD")"; mkdir -p "$ROOT"; COMMAND+=(--root-data-dir "$ROOT")
-             # recent Ryujinx builds refuse to start as root (Batocera's only user): see tools/not-root.c
-             [[ -f "$DEST/tools/not-root.so" ]] && COMMAND=(env "LD_PRELOAD=$DEST/tools/not-root.so${LD_PRELOAD:+:$LD_PRELOAD}" "${COMMAND[@]}") ;;
+             # the Emuendo build refuses to start as root (Batocera's only user): see tools/not-root.c
+             [[ "$BUILD" == ryujinx_emuendo && -f "$DEST/tools/not-root.so" ]] && COMMAND=(env "LD_PRELOAD=$DEST/tools/not-root.so${LD_PRELOAD:+:$LD_PRELOAD}" "${COMMAND[@]}") ;;
 esac
 if [[ "$EXE" == *.AppImage ]] && { [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; }; }; then
     export APPIMAGE_EXTRACT_AND_RUN=1

@@ -114,9 +114,9 @@ case "$FAMILY" in
             python3 "$ADDON_DIR/switch-pads.py" ryujinx "$ROM" || true
         fi
         COMMAND=("$EXE" --root-data-dir "$ROOT" --fullscreen "$ROM")
-        # recent Ryujinx builds refuse to start as root, and Batocera runs everything as root: tools/not-root.so
-        # makes only Ryujinx's "am I root?" check answer no (see tools/not-root.c)
-        if [[ -f "$ADDON_DIR/tools/not-root.so" ]]; then
+        # the Emuendo build refuses to start as root, and Batocera runs everything as root: tools/not-root.so
+        # makes only its "am I root?" check answer no (see tools/not-root.c). The regular Ryujinx doesn't need it.
+        if [[ "$BUILD" == ryujinx_emuendo && -f "$ADDON_DIR/tools/not-root.so" ]]; then
             COMMAND=(env "LD_PRELOAD=$ADDON_DIR/tools/not-root.so${LD_PRELOAD:+:$LD_PRELOAD}" "${COMMAND[@]}")
         fi ;;
     nxemu)
