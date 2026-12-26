@@ -296,15 +296,35 @@ def batocera_v3():
     return CPU_V3
 
 
+def remote_name(url):
+    """The file name a download link serves (Content-Disposition), without downloading it; "" if unknown."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": "bytes=0-0"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            header = r.headers.get("Content-Disposition") or ""
+    except (urllib.error.URLError, OSError, ValueError):
+        return ""
+    match = re.search(r"filename\*=(?:UTF-8'')?([^;]+)", header, re.I) or re.search(r'filename="?([^";]+)"?', header, re.I)
+    return urllib.parse.unquote(match.group(1).strip()) if match else ""
+
+
 def citron():
-    """Citron Neo from citron_bundle_url: its own server only lets web browsers download. The v3
-    AppImage on Batocera's x86-64-v3 edition, else the regular x86_64 one. citron-neo.json lists them."""
+    """Citron Neo from the links in citron-neo.json (its own server only lets web browsers download). The v3
+    AppImage on Batocera's x86-64-v3 edition, else the regular x86_64 one. Each link is asked which file it serves,
+    so their order doesn't matter; the download is checked against the size and SHA-256 listed there."""
     manifest = json.loads((ADDON_DIR / "citron-neo.json").read_text(encoding="utf-8"))
     kind = "v3" if batocera_v3() and "v3" in manifest["builds"] else "x86_64"
     build = manifest["builds"][kind]
-    base = setting("citron_bundle_url", "").rstrip("/")
-    return Release(f"{manifest['version']}-{kind}", f"{base}/{build['file']}", build["file"], build.get("size"),
-                   build.get("sha256"), source=f"{base} ({kind} build)")
+    links = [link for link in setting("citron_links", "").split(",") if link.strip()] or manifest.get("links", [])
+    names = {}
+    for link in links:
+        name = remote_name(link.strip())
+        names[link] = name
+        if name == build["file"]:
+            return Release(f"{manifest['version']}-{kind}", link.strip(), build["file"], build.get("size"),
+                           build.get("sha256"), source=f"citron-neo.json link ({kind} build)")
+    seen = ", ".join(n for n in names.values() if n) or "no file names (links not reachable?)"
+    raise LookupError(f"none of the Citron Neo links serves {build['file']} (they serve: {seen})")
 
 
 def nxemu():
