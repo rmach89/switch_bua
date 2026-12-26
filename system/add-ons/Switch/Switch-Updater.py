@@ -318,6 +318,41 @@ def forgejo_first(api, repos, patterns):
     raise LookupError("; ".join(errors) or "no repository to look in")
 
 
+# Servers that only let web browsers download (Citron Neo's sits behind Cloudflare's browser check): a file
+# downloaded by hand in one of these folders is installed instead. Newest matching file wins.
+MANUAL_DIR = ADDON_DIR / "manual"
+DROP_DIRS = (MANUAL_DIR, Path(os.environ.get("USERDATA", "/userdata")) / "system/Downloads")
+
+
+def local_file(patterns):
+    """The newest file in DROP_DIRS matching the patterns (tried in order), as a Release, or None."""
+    for pattern in patterns:
+        found = []
+        for folder in DROP_DIRS:
+            with contextlib.suppress(OSError):
+                found += [f for f in folder.iterdir() if f.is_file() and re.search(pattern, f.name, re.I)]
+        if found:
+            newest = max(found, key=lambda f: f.stat().st_mtime)
+            info = newest.stat()
+            return Release(f"file:{newest.name}:{info.st_size}", newest.resolve().as_uri(), newest.name,
+                           info.st_size, source=f"downloaded by hand: {newest}")
+    return None
+
+
+def or_local_file(name, page, patterns, fetch):
+    """fetch() from the project's server; when that fails, a file downloaded by hand; else why, and what to do."""
+    try:
+        return fetch()
+    except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
+        found = local_file(patterns)
+        if found:
+            log(f"  {name}: its server only lets web browsers download; using {found.name}, downloaded by hand")
+            return found
+        raise LookupError(f"{name}'s server only lets web browsers download ({getattr(e, 'reason', e)}). "
+                          f"Download the Linux AppImage from {page} in a browser, put it in {MANUAL_DIR} "
+                          f"(or /userdata/system/Downloads), and run Update everything again") from None
+
+
 def citron():
     """Citron Neo from its own server (git.mythrax-rs.org; its GitHub was taken down in November 2026):
     nightly builds in Citron-NEO/CI, dated releases in Citron-NEO/emulator."""
@@ -334,16 +369,22 @@ def citron():
     stable = split(setting("citron_repos", "Citron-NEO/emulator"))
     nightly, stable = nightly or ["Citron-NEO/CI"], stable or ["Citron-NEO/emulator"]
     repos = (stable + nightly) if channel("citron", "nightly") == "stable" else (nightly + stable)
-    return forgejo_first(setting("citron_api", "https://git.mythrax-rs.org/api/v1"), repos, patterns)
+    api = setting("citron_api", "https://git.mythrax-rs.org/api/v1")
+    hand = ["(?=.*citron)" + p for p in patterns]  # a Citron file, not any AppImage
+    return or_local_file("Citron Neo", f"{api.split('/api')[0]}/{repos[0]}/releases", hand,
+                         lambda: forgejo_first(api, repos, patterns))
 
 
 def kenji():
     """Kenji-NX from git.ryujinx.app (projects/Kenji-NX; its GitHub is gone)."""
     repos = [r.strip() for r in setting("kenji_repos", "projects/Kenji-NX").split(",")
              if r.strip() and r.strip() != "Kenji-NX/Releases"] or ["projects/Kenji-NX"]
-    return forgejo_first(setting("kenji_api", "https://git.ryujinx.app/api/v1"), repos,
-                         [r"linux_x64\.AppImage$", r"linux.*(x64|x86_64).*\.AppImage$",
-                          r"linux_x64\.tar\.gz$", r"linux.*(x64|x86_64).*\.tar\.gz$"])
+    api = setting("kenji_api", "https://git.ryujinx.app/api/v1")
+    patterns = [r"linux_x64\.AppImage$", r"linux.*(x64|x86_64).*\.AppImage$",
+                r"linux_x64\.tar\.gz$", r"linux.*(x64|x86_64).*\.tar\.gz$"]
+    return or_local_file("Kenji-NX", f"{api.split('/api')[0]}/{repos[0]}/releases",
+                         [r"^kenji.*linux.*(x64|x86_64).*\.(AppImage|tar\.gz)$"],
+                         lambda: forgejo_first(api, repos, patterns))
 
 
 def nxemu():

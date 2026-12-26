@@ -143,6 +143,12 @@ python3 /userdata/system/add-ons/Switch/Switch-Updater.py --install-missing --on
 bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--remove-settings]
 ```
 
+Citron Neo's server only lets web browsers download (a Cloudflare browser check), and so may Kenji-NX's. When the
+updater is turned away, download the Linux AppImage in a browser, put it in
+`/userdata/system/add-ons/Switch/manual` (on the network share: `system/add-ons/Switch/manual`) or
+`/userdata/system/Downloads`, and run **Update everything** again: it installs that file. For Citron Neo take the
+`-v3` AppImage on a CPU with AVX2, otherwise the `-x86_64` one; the updater skips a v3 file on an older CPU.
+
 `updater.conf` in the add-on folder holds the channels, the daily update check and the sources; a direct link
 (`<build>_url=`) replaces a build's source, for when a project moves.
 
