@@ -53,9 +53,13 @@ choose() {   # prints the chosen index
     if [[ -n "$GUI" ]]; then
         for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
         if [[ "$GUI" == yad ]]; then
+            # each build with its emulator's icon in front, like the other add-ons' build lists
+            local icon="$DEST/assets/list/$WHICH.png" rows=()
+            [[ -f "$icon" ]] || icon="$DEST/assets/list/eden.png"
+            for i in "${AVAIL[@]}"; do rows+=("$i" "$icon" "${LABELS[$i]}"); done
             yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" --window-icon="$DEST/assets/icon-$WHICH.png" \
-                --column="#" --column="Build" --hide-column=1 --print-column=1 --separator="" \
-                --width=420 --height=300 "${opts[@]}" 2>/dev/null
+                --column="#" --column="":IMG --column="Build" --hide-column=1 --print-column=1 --separator="" \
+                --width=460 --height=300 "${rows[@]}" 2>/dev/null
         else
             zenity --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
                 --column="#" --column="Build" --hide-column=1 --print-column=1 \
