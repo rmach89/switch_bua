@@ -111,7 +111,7 @@ or Early Access; Ryujinx asks Ryujinx or Ryujinx (Emuendo) once online play is s
 and Ryujinx's shortcuts have the add-on's own pictures; the others show the emulator's own icon, taken from its build. Opening an emulator there uses the same folders as your games, for its own
 settings or to install updates and DLC.
 
-**Switch Home Menu** (with Eden installed) starts Eden on its home screen instead of its game list.
+**Switch Home Menu** (with Eden installed) starts the default emulator on its home screen instead of its game list, without asking: the default build when it is an Eden build, otherwise the first Eden build installed (the home screen needs Eden).
 
 The same entries are in EmulationStation's Switch list, in a **Switch Apps** folder at the top: one per installed
 emulator, Switch Home Menu and Switch Manager, opened with the controller like a game (EmulationStation comes back when

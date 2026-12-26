@@ -660,7 +660,7 @@ APP_DESCRIPTIONS = {
     "sudachi": "Opens Sudachi's window: settings, controllers, updates and DLC.",
     "suyu": "Opens Suyu's window: settings, controllers, updates and DLC.",
     "yuzu": "Opens Yuzu's window. Asks for mainline or Early Access.",
-    "home": "Starts Eden on its home screen instead of its game list.",
+    "home": "Starts the default emulator on its home screen instead of its game list (an Eden build; the default one when it is Eden).",
     "manager": "Switch Manager: updates, optional emulators, online play, settings and uninstall.",
 }
 

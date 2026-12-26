@@ -75,7 +75,13 @@ if (( ${#AVAIL[@]} == 0 )); then
     message "$TITLE is not installed yet. Open Switch Manager (F1 > Applications) and choose Update everything."
     exit 1
 fi
-if (( ${#AVAIL[@]} == 1 )); then
+if [[ "$WHICH" == home ]]; then
+    # the home menu takes the default emulator (Switch Manager > Settings) when it is an Eden build, else the
+    # first Eden build installed; it never asks
+    DEFAULT="$(python3 "$HELPER" default 2>/dev/null)"
+    PICK="${AVAIL[0]}"
+    for i in "${AVAIL[@]}"; do [[ "${BUILDS[$i]}" == "$DEFAULT" ]] && PICK="$i"; done
+elif (( ${#AVAIL[@]} == 1 )); then
     PICK="${AVAIL[0]}"
 else
     PICK="$(choose)" || exit 0
