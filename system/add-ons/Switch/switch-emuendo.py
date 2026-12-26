@@ -146,6 +146,30 @@ def fit(m):
     return m
 
 
+def prepare(refresh=True, quiet=False):
+    """Emuendo's setup, fitted to this add-on, or None (with why, on stdout)."""
+    path = get_setup(refresh=refresh)
+    if not path:
+        say("Emuendo's setup could not be downloaded, and there is no copy on this box.")
+        say(f"Check the internet connection, or put Emuendo-Setup.py in {LOCAL_COPIES[0].parent} and try again.")
+        return None
+    try:
+        return fit(load(path))
+    except Exception as e:  # a setup the host changed in a way this add-on doesn't know
+        say(f"Emuendo's setup could not be started here: {e!r}")
+        return None
+
+
+def start_wizard(m):
+    """Emuendo's setup page for a phone or PC: (address, wizard, server). wizard.done is set when it finishes."""
+    m.load_saved_invite()
+    wizard = m.Wizard()
+    m.say_hook, m.ask_hook = wizard.on_say, wizard.on_ask
+    server = wizard.serve(True)
+    address = "http://%s:%d/?t=%s" % (m.lan_address(), server.server_address[1], wizard.token)
+    return address, wizard, server
+
+
 def record():
     """Tells the rest of the add-on whether the Emuendo build is here (F1 entry, EmulationStation core)."""
     state = switch.update_state()

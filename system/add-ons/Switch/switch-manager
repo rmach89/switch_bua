@@ -777,10 +777,107 @@ def optional_emulators():
             show("Optional emulators", text + "\n\nRestart EmulationStation to choose them for your games.")
 
 
+def load_emuendo():
+    """switch-emuendo.py, as a module (its name has a dash)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("switch_emuendo", str(switch.HOME / "switch-emuendo.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class StopSetup(KeyboardInterrupt):
+    """Cancel in one of the setup's windows: Emuendo's setup stops at that step ("Stopped.")."""
+
+
+def escape(text):
+    """Text for a window's markup (apostrophes stay apostrophes)."""
+    return html.escape(text, quote=False)
+
+
+class EmuendoWindows:
+    """Emuendo's setup in Switch Manager's own windows: its messages on the red progress window, its questions
+    as buttons, lists and text boxes. It talks through two hooks, say() and ask()."""
+    MENU = re.compile(r"^\s*(\d+)\)\s+(.*\S)")
+    CHOOSE = re.compile(r"(?i)choose\s+1-(\d+)|which one\?")
+    YES_NO = re.compile(r"\[(Y/n|y/N|y/n)\]")
+
+    def __init__(self, heading):
+        self.heading, self.log, self.recent, self.window, self.steps = heading, [], [], None, 0
+        self.open()
+
+    def open(self):
+        if self.window is None:
+            self.window = Window(self.heading)
+            self.window.message(self.recent[-1].strip() if self.recent else "Starting")
+            self.window.percent(min(95, self.steps))
+
+    def close(self):
+        if self.window is not None:
+            with contextlib.suppress(OSError, switch.Cancelled):
+                self.window.close()
+            self.window = None
+
+    def say(self, text):
+        for line in str(text).splitlines() or [""]:
+            self.log.append(line)
+            if line.strip() and not set(line.strip()) <= set("=-"):
+                self.recent.append(line)
+                self.steps += 2
+                if self.window is not None and not self.MENU.match(line):
+                    with contextlib.suppress(switch.Cancelled):
+                        self.window.message(line.strip())
+                        self.window.percent(min(95, self.steps))
+        self.recent = self.recent[-14:]
+
+    def context(self):
+        """What was said since the last question, minus the menu lines, for the question's window."""
+        lines = [line.strip() for line in self.recent if not self.MENU.match(line)]
+        return escape("\n".join(lines[-8:]))
+
+    def ask(self, prompt, default=""):
+        self.close()
+        try:
+            return self.question(" ".join(prompt.split()), default)
+        finally:
+            self.recent = []
+            self.open()
+
+    def question(self, prompt, default):
+        title = f"<b>{escape(self.heading)}</b>\n\n"
+        context = self.context()
+        body = title + (context + "\n\n" if context else "")
+        if prompt.lower().startswith("press enter"):
+            yad("--width=720", "--button=OK:0", "--text=" + body + "Close Ryujinx if it is open, then choose OK.")
+            return ""
+        yes_no = self.YES_NO.search(prompt)
+        if yes_no:
+            question = escape(self.YES_NO.sub("", prompt).strip())
+            code, _ = yad("--width=720", "--button=No:1", "--button=Yes:0", "--text=" + body + f"<b>{question}</b>")
+            return "y" if code == 0 else "n"
+        if self.CHOOSE.search(prompt):
+            options = [self.MENU.match(line).groups() for line in self.recent if self.MENU.match(line)]
+            if options:
+                body = title + escape("\n".join(line.strip() for line in self.recent
+                                                      if not self.MENU.match(line))[-600:])
+                rows = [value for number, label in options for value in (number, label)]
+                code, choice = yad("--list", "--no-headers", "--width=760", "--height=420", "--separator=",
+                                   "--print-column=1", "--column=No.:HD", "--column=Choice", "--button=Cancel:1",
+                                   "--button=OK:0", "--text=" + body, *rows)
+                if code != 0:
+                    raise StopSetup
+                return choice.strip() or default
+        label = escape(prompt.strip().rstrip(":").strip())
+        code, typed = yad("--entry", "--width=720", f"--entry-text={default}", "--button=Cancel:1", "--button=OK:0",
+                          "--text=" + body + f"<b>{label}</b>")
+        return typed.strip() if code == 0 else ""
+
+
 def online_play():
-    """Emuendo: online Mario Kart 8 Deluxe, Smash Ultimate and Splatoon 2 through Ryujinx, by invite."""
-    on = subprocess.run([sys.executable, str(switch.HOME / "switch-emuendo.py"), "--status"], stdout=subprocess.PIPE,
-                        text=True, check=False).stdout.strip() == "installed"
+    """Emuendo: online Mario Kart 8 Deluxe, Smash Ultimate and Splatoon 2 through Ryujinx, by invite, in
+    Switch Manager's own windows."""
+    emuendo = load_emuendo()
+    on = emuendo.installed()
     code, _ = yad("--width=720", "--button=Cancel:1", "--button=On this screen:0", "--button=From my phone:2",
                   "--text=<b>Online play (Emuendo)</b>\n\n"
                   "Play Mario Kart 8 Deluxe, Super Smash Bros. Ultimate and Splatoon 2 online with friends on a "
@@ -790,13 +887,68 @@ def online_play():
                   "games in EmulationStation (Advanced game options > Emulator).\n\n"
                   + ("Online play is set up. Run the setup again to update, check and fix, change your name or "
                      "remove it.\n\n" if on else "") +
-                  "<i>On this screen</i> needs a keyboard. <i>From my phone</i> shows an address to open on a phone "
-                  "or PC on the same network.")
+                  "<i>On this screen</i> needs a keyboard for the invite code, name and email. <i>From my phone</i> "
+                  "shows an address to open on a phone or PC on the same network.")
     if code not in (0, 2):
         return
-    command = f"python3 {switch.HOME / 'switch-emuendo.py'}" + (" --wizard" if code == 2 else "")
-    subprocess.run(["bash", str(switch.HOME / "switch-terminal.sh"), "-c",
-                    command + '; echo; read -r -p "Press Enter to close..." _'], check=False)
+    windows = EmuendoWindows("Online play (Emuendo)")
+    windows.say("Getting Emuendo's setup")
+    setup = None
+    try:
+        with contextlib.redirect_stdout(open(os.devnull, "w")):
+            setup = emuendo.prepare()
+    except OSError:
+        setup = None
+    if setup is None:
+        windows.close()
+        show("Online play (Emuendo)", "Emuendo's setup could not be downloaded. Check the internet connection and "
+             "try again.")
+        return
+    try:
+        if code == 2:
+            windows.close()
+            phone_wizard(emuendo, setup)
+        else:
+            setup.say_hook, setup.ask_hook = windows.say, windows.ask
+            with contextlib.redirect_stdout(open(os.devnull, "w")):
+                setup.text_main()
+    except (StopSetup, switch.Cancelled):
+        windows.say("Stopped.")
+    except Exception as error:  # noqa: BLE001 - shown, not raised: the manager stays open
+        windows.say(f"Something went wrong: {error!r}")
+    finally:
+        windows.close()
+        with contextlib.suppress(Exception):
+            emuendo.record()
+    text = "\n".join(line for line in windows.log if line.strip()).strip()
+    if code == 0 and text:
+        yad("--text-info", "--wrap", "--width=780", "--height=420", "--button=Close:0",
+            "--text=<b>Online play (Emuendo)</b>", text=text)
+
+
+def phone_wizard(emuendo, setup):
+    """Emuendo's setup page on a phone or PC; this window stays until it says it is done, or Stop."""
+    address, wizard, server = emuendo.start_wizard(setup)
+    picture = None
+    with contextlib.suppress(Exception):
+        import qrcode  # a QR code to scan, when this Batocera has the module
+        picture = os.path.join(tempfile.gettempdir(), "switch-emuendo-qr.png")
+        qrcode.make(address).save(picture)
+    arguments, letters = nintendo([f"--image={picture or logo()}", "--width=720", "--button=Stop:1",
+                                   "--text=<b>Online play (Emuendo) from your phone</b>\n\n"
+                                   "On a phone or PC on the same network, open:\n\n"
+                                   f"<span size='large'><b>{html.escape(address)}</b></span>\n\n"
+                                   "Leave this window open. It closes by itself when the setup page says you're done."])
+    with controller(letters):
+        window = subprocess.Popen([*BASE, *arguments], executable=YAD, stdout=subprocess.DEVNULL)
+        try:
+            while window.poll() is None and not wizard.done.wait(0.5):
+                pass
+        finally:
+            if window.poll() is None:
+                window.terminate()
+            window.wait()
+            server.shutdown()
 
 
 def uninstall():

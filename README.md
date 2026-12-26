@@ -152,8 +152,10 @@ bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--r
 Ultimate and Splatoon 2 through Ryujinx, created and hosted by **Klova5** for friends and family. It works by invite.
 
 **Switch Manager > Online play (Emuendo)** runs Emuendo's own setup, downloaded from the Emuendo server each time so
-it is always the host's current one. Run it *On this screen* (needs a keyboard) or *From my phone* (it shows an
-address to open on a phone or PC on the same network). The setup:
+it is always the host's current one. It runs in Switch Manager's own windows, no terminal: its steps on the
+progress bar, its questions as buttons, lists and text boxes. Choose *On this screen* (the invite code, name and
+email need a keyboard) or *From my phone* (it shows an address to open on a phone or PC on the same network, and
+closes when the setup page says you're done). The setup:
 
 - asks for your invite code, or sends an invite request (name and email) for the host to approve;
 - installs the **Ryujinx (Emuendo)** build in `emulators/ryujinx_emuendo`, next to the regular Ryujinx, which keeps
