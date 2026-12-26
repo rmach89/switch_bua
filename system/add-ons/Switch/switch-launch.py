@@ -139,11 +139,33 @@ def stop_command():
 
 # ------------------------------------------------------- Batocera's launcher
 
+APPS = ("eden", "ryujinx", "citron", "nxemu", "sudachi", "suyu", "yuzu")
+
+
+def open_app(path):
+    """A "Switch Apps" entry (.switchapp, made by switch-shortcuts.sh): opens that emulator's window, or Switch
+    Manager, and waits for it to close so EmulationStation comes back afterwards, as after a game."""
+    try:
+        target = Path(path).read_text(encoding="utf-8", errors="replace").split()[0].strip().lower()
+    except (OSError, IndexError):
+        target = ""
+    if target == "manager":
+        command = [sys.executable, str(HOME / "switch-manager")]
+    elif target in APPS:
+        command = ["bash", str(HOME / "switch-open.sh"), target]
+    else:
+        return launch_failed(f"This Switch Apps entry names nothing to open ({target or 'empty'}).")
+    environment = dict(os.environ, SWITCH_FOREGROUND="1")
+    return subprocess.run(command, env=environment, stdin=subprocess.DEVNULL, check=False).returncode
+
+
 def launch(arguments):
     options = read_options(arguments)
     rom = options.get("rom", "")
     if not rom or not os.path.exists(rom):
         return launch_failed("This Switch game was not found.")
+    if rom.lower().endswith(".switchapp"):
+        return open_app(rom)
     with contextlib.suppress(OSError):
         ERROR_FILE.unlink()
     code = launch_through_batocera(options)

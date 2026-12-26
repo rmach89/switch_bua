@@ -99,6 +99,11 @@ if [[ "$EXE" == *.AppImage ]] && { [[ ! -e /dev/fuse ]] || { ! command -v fuserm
     export APPIMAGE_EXTRACT_AND_RUN=1
 fi
 [[ -n "${DISPLAY:-}" ]] && export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+# From EmulationStation's Switch Apps entries: wait for the window to close, so ES comes back afterwards
+if [[ "${SWITCH_FOREGROUND:-0}" == 1 ]]; then
+    "${COMMAND[@]}" </dev/null >>"$LOG" 2>&1
+    exit 0
+fi
 # Detached, so closing the menu does not close the emulator.
 setsid "${COMMAND[@]}" </dev/null >>"$LOG" 2>&1 &
 exit 0

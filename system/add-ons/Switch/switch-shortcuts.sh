@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Makes the F1 menu shortcuts: one per installed emulator (Eden asks which of its builds) and Switch Manager.
+# Makes the F1 menu shortcuts: one per installed emulator (Eden asks which of its builds) and Switch Manager, and
+# the same entries in EmulationStation's Switch list, in its "Switch Apps" folder (.switchapp files).
 # Run by the installer and after emulator updates; safe to run any time.
 set -u
 USERDATA="${USERDATA:-/userdata}"
@@ -8,6 +9,7 @@ DEST="${SWITCH_ADDON_DIR:-$USERDATA/system/add-ons/Switch}"
 APPS_USER="$USERDATA/system/.local/share/applications"
 APPS_SYS="${APPS_SYS:-/usr/share/applications}"
 ICONS="$DEST/assets"
+APPS_ES="$USERDATA/roms/switch/Switch Apps"
 
 desktop() {   # desktop <id> <name> <comment> <exec> <icon>
     cat > "$APPS_USER/switch-$1.desktop" <<DESKTOP
@@ -22,6 +24,8 @@ Terminal=false
 Categories=Game;batocera.linux;
 DESKTOP
     chmod +x "$APPS_USER/switch-$1.desktop"
+    # the same entry in EmulationStation: switch-launch.py opens what the file names
+    printf '%s\n' "${6:-$1}" > "$APPS_ES/$2.switchapp"
 }
 # The emulator's own icon (taken from its download by switch.py), else the add-on's picture.
 icon() {   # icon <fallback name> <build...>
@@ -34,8 +38,8 @@ icon() {   # icon <fallback name> <build...>
 }
 have() { [[ -n "$(USERDATA="$USERDATA" SWITCH_ADDON_DIR="$DEST" python3 "$DEST/switch.py" executable "$1" 2>/dev/null)" ]]; }
 
-mkdir -p "$APPS_USER"
-rm -f "$APPS_USER"/switch-*.desktop
+mkdir -p "$APPS_USER" "$APPS_ES"
+rm -f "$APPS_USER"/switch-*.desktop "$APPS_ES"/*.switchapp
 if have eden || have eden_pgo || have eden_nightly; then
     desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$ICONS/icon-eden.png"   # the add-on's own Eden picture
 fi
