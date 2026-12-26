@@ -110,11 +110,15 @@ main() {
     elif ! command -v python3 >/dev/null 2>&1 || [[ ! -f "$UPDATER" ]]; then
         summary+="Emulators: can't update (Python 3 or the updater is missing)."
     else
-        echo "[Switch Update] Checking emulator builds: ${builds//,/ }"
+        # default emulators not installed yet (one added to the add-on, or one that failed before) are installed
+        # first; optional ones (Sudachi, Suyu, Yuzu) only from Switch Manager > Optional emulators
+        echo "[Switch Update] Installing any missing emulators..."
         local eout
-        eout="$(python3 "$UPDATER" --update --only "$builds" 2>&1 | tee -a "$LOG")"
+        eout="$(python3 "$UPDATER" --install-missing 2>&1 | tee -a "$LOG")"
+        echo "[Switch Update] Checking emulator builds: ${builds//,/ }"
+        eout+=$'\n'"$(python3 "$UPDATER" --update --only "$builds" 2>&1 | tee -a "$LOG")"
         if grep -q 'Installed/updated:' <<<"$eout"; then
-            summary+="Emulators: $(grep 'Installed/updated:' <<<"$eout" | tail -n 1 | sed 's/.*Installed\/updated: //')"
+            summary+="Emulators: $(grep 'Installed/updated:' <<<"$eout" | sed 's/.*Installed\/updated: //' | paste -sd ';' - | sed 's/;/; /g')"
         else
             summary+="Emulators: all up to date."
         fi
