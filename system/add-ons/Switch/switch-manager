@@ -546,7 +546,6 @@ def update():
         token, _, remember = answer.partition("\t")
         if code == 0 and token.strip():
             lines = run_update(token.strip(), remember.strip("\t") == "TRUE")
-    UPDATES.update(found=False, emulators=[], missing=[])  # installed now; the next opening checks again
     summary = lines[lines.index("@@summary@@") + 1:] if "@@summary@@" in lines else lines[-20:]
     text = "\n".join(line for line in summary if not line.startswith("@@")).strip()
     yad("--text-info", "--wrap", "--width=760", "--height=360", "--button=Close:0",
@@ -668,13 +667,7 @@ def notes():
     """[(text, colour)] under the version."""
     found = []
     if update_waiting():
-        names = updates_found()
-        found.append(("Updates: " + ", ".join(names[:4]) + (" ..." if len(names) > 4 else ""), "#2ec4a7"))
-        found.append(("Choose Update everything to install", "#2ec4a7"))
-    elif UPDATES.get("checked") and not UPDATES.get("failed"):
-        found.append(("Everything is up to date", "#0ab9e6"))
-    if UPDATES.get("failed"):
-        found.append(("Could not check: " + ", ".join(UPDATES["failed"]), "#ffb000"))
+        found.append(("Update available", "#2ec4a7"))
     if not switch.installed_builds():
         found.append(("No emulator installed yet: Update everything", "#ff3c28"))
     return found
@@ -997,104 +990,25 @@ def version_line():
 UPDATES = {}
 
 
-def check_addon():
-    """True when this repo on GitHub has a newer add-on, False when not, None when it could not be asked."""
-    script = switch.HOME / "install.sh"
-    if not script.is_file():
-        return None
-    try:
-        code = subprocess.run(["bash", str(script), "--check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                              timeout=30, check=False).returncode
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return True if code == 10 else False if code == 0 else None
-
-
-def check_emulators(step):
-    """Asks each emulator's own server for its newest build: the installed ones, and the default ones not
-    installed yet (Update everything installs those). Returns (with an update, not installed, could not be asked).
-    step(build) is called as each one is answered."""
-    newer, missing, failed, answered = [], [], [], set()
-    process = subprocess.Popen([sys.executable, str(switch.HOME / "Switch-Updater.py"), "--check", "--installed",
-                                "--machine", "--quick"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                               text=True, errors="replace")
-    UPDATES["process"] = process
-    for line in process.stdout:
-        words = line.split()
-        if len(words) < 3 or words[0] != "@@check" or words[1] in answered:
-            continue
-        build, state = words[1], words[2]
-        {"update": newer, "missing": missing, "error": failed}.get(state, []).append(build)
-        answered.add(build)
-        step(build)
-    process.wait()
-    return newer, missing, failed
-
-
 def check_for_updates():
-    """Every time the window opens: is there a newer add-on in this repo, and a newer build of any installed
-    emulator on its own server? Shown on the red bar; Cancel skips it."""
-    builds = [build for build in switch.BUILDS if not switch.online_build(build) and
-              (build not in switch.OPTIONAL or switch.executable(build))]
-    total = len(builds) + 1
-    window = Window("Checking for updates")
-    done = {"count": 0}
-    results = {}
-    lock = threading.Lock()
-
-    def step(label):
-        with lock, contextlib.suppress(switch.Cancelled):
-            done["count"] += 1
-            window.message(f"Checked {label}")
-            window.percent(100 * done["count"] / total)
-
-    def addon():
-        results["addon"] = check_addon()
-        step("the add-on")
-
-    def emulators():
-        results["emulators"] = check_emulators(lambda build: step(switch.BUILDS.get(build, build)))
-
-    threads = [threading.Thread(target=addon, daemon=True)]
-    if builds:
-        threads.append(threading.Thread(target=emulators, daemon=True))
-    for thread in threads:
-        thread.start()
-    try:
-        window.message("Asking GitHub and the emulators' servers")
-        while any(thread.is_alive() for thread in threads):
-            with lock:
-                window.check()
-            time.sleep(0.2)
-    except switch.Cancelled:
-        process = UPDATES.get("process")
-        if process is not None and process.poll() is None:
-            process.terminate()
-        UPDATES.update(checked=False)
-        with contextlib.suppress(OSError):
-            window.close()
-        return
-    window.close()
-    newer, missing, failed = results.get("emulators", ([], [], []))
-    name = lambda build: switch.BUILDS.get(build, build)
-    UPDATES.update(checked=True, found=results.get("addon") is True, emulators=newer, missing=missing,
-                   failed=(["the add-on"] if results.get("addon") is None else []) + [name(b) for b in failed])
-
-
-def updates_found():
-    """What the check found, in words: [] when everything is up to date."""
-    name = lambda build: switch.BUILDS.get(build, build)
-    return ((["the add-on"] if UPDATES.get("found") else []) + [name(b) for b in UPDATES.get("emulators", [])] +
-            [f"{name(b)} (new)" for b in UPDATES.get("missing", [])])
-
-
-def update_label():
-    count = len(updates_found())
-    return f"Update everything ({count} available)" if count else "Update everything"
+    """Asks GitHub whether the add-on has a newer version while the window opens."""
+    def look():
+        script = switch.HOME / "install.sh"
+        found = False
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            if script.is_file():
+                found = subprocess.run(["bash", str(script), "--check"], stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.DEVNULL, timeout=20, check=False).returncode == 10
+        UPDATES["found"] = found
+    UPDATES["thread"] = threading.Thread(target=look, daemon=True)
+    UPDATES["thread"].start()
 
 
 def update_waiting():
-    return bool(updates_found())
+    thread = UPDATES.get("thread")
+    if thread is not None:
+        thread.join(timeout=6)
+    return UPDATES.get("found", False)
 
 
 def heading():
@@ -1157,14 +1071,12 @@ def main():
     pad.start()
     check_for_updates()
     while True:
-        rows = [update_label() if action == "Update everything" else action for action in ACTIONS]
+        rows = list(ACTIONS)
         answer = side_by_side_menu(rows)
         if answer is not None:
             code, choice = answer
             if code != 0:
                 return
-            if choice.startswith("Update everything"):
-                choice = "Update everything"
             if choice in ACTIONS:
                 ACTIONS[choice]()
             continue
@@ -1174,8 +1086,6 @@ def main():
                            f"--text={heading()}", *rows)
         if code != 0:
             return
-        if choice.startswith("Update everything"):
-            choice = "Update everything"
         if choice in ACTIONS:
             ACTIONS[choice]()
 
