@@ -10,6 +10,8 @@ APPS_USER="$USERDATA/system/.local/share/applications"
 APPS_SYS="${APPS_SYS:-/usr/share/applications}"
 ICONS="$DEST/assets"
 APPS_ES="$USERDATA/roms/switch/Switch Apps"
+# entries turned off in Switch Manager > Settings > Switch Apps in EmulationStation (es_apps_hidden=id,id in switch.conf)
+HIDDEN=",$(sed -n 's/^[[:space:]]*es_apps_hidden[[:space:]]*=[[:space:]]*//p' "$DEST/switch.conf" 2>/dev/null | tail -n 1 | tr -d ' '),"
 
 desktop() {   # desktop <id> <name> <comment> <exec> <icon>
     cat > "$APPS_USER/switch-$1.desktop" <<DESKTOP
@@ -24,8 +26,8 @@ Terminal=false
 Categories=Game;batocera.linux;
 DESKTOP
     chmod +x "$APPS_USER/switch-$1.desktop"
-    # the same entry in EmulationStation: switch-launch.py opens what the file names
-    printf '%s\n' "${6:-$1}" > "$APPS_ES/$2.switchapp"
+    # the same entry in EmulationStation (unless turned off): switch-launch.py opens what the file names
+    [[ "$HIDDEN" == *",$1,"* ]] || printf '%s\n' "${6:-$1}" > "$APPS_ES/$2.switchapp"
 }
 # The emulator's own icon (taken from its download by switch.py), else the add-on's picture.
 icon() {   # icon <fallback name> <build...>
@@ -55,6 +57,8 @@ fi
 desktop manager "Switch Manager" "Updates, settings and uninstall for Switch" "python3 $DEST/switch-manager" \
     "$ICONS/icon-manager.png"
 
+# with every entry turned off, the folder goes too
+rmdir "$APPS_ES" 2>/dev/null
 # the Switch Apps entries' artwork and descriptions in EmulationStation's Switch list
 USERDATA="$USERDATA" SWITCH_ADDON_DIR="$DEST" python3 "$DEST/switch.py" es-apps >/dev/null 2>&1 || true
 

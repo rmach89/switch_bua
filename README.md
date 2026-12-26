@@ -117,7 +117,9 @@ The same entries are in EmulationStation's Switch list, in a **Switch Apps** fol
 emulator, Switch Home Menu and Switch Manager, opened with the controller like a game (EmulationStation comes back when
 the window closes), each with its own box art, logo and description. They are small `.switchapp` files in
 `/userdata/roms/switch/Switch Apps`, kept in step with the F1 menu; their lines in the Switch `gamelist.xml` are kept
-up to date (your games' lines are not touched; the first change keeps `gamelist.xml.switch-bak`).
+up to date (your games' lines are not touched; the first change keeps `gamelist.xml.switch-bak`). The folder is named
+" Switch Apps" there, with a leading space, so it sorts above the games. **Switch Manager > Settings > Switch Apps in
+EmulationStation** chooses which entries it shows (untick all to turn the folder off); the F1 menu keeps them all.
 
 Batocera rebuilds `/usr/share` at every boot, so a small service, `/userdata/system/services/switch`, links the
 shortcuts back at startup. It only makes links to files in `/userdata`. If the shortcuts are missing after a reboot,
@@ -136,7 +138,7 @@ cancels, X closes, Y does the window's extra button.
 - **Show the last game log**.
 - **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
   glitches after an emulator update.
-- **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; window style.
+- **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; Switch Apps in EmulationStation; window style.
 - **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves
   and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
 
