@@ -70,6 +70,7 @@ for f in ryujinx_config eden_config citron_config eden_qlaunch; do
     remove_old "$ROM_DIR/$f.xci_config"; remove_old "$ROM_DIR/$f.xci_config.keys"
 done
 # Kenji-NX, which this add-on no longer installs, and the old hand-download folder
+rm -f "$DEST/tools/not-root.so"   # replaced by tools/as-user.py
 rm -rf "$DEST/emulators/kenji_nx.AppImage" "$DEST/emulators/kenji_nx" "$DEST/icons/kenji_nx".{png,svg,stamp} "$DEST/manual" \
        "$APPS_USER/switch-kenji.desktop" "$APPS_SYS/switch-kenji.desktop"
 # the first switch_bua (switch-addon) and batocera-nx

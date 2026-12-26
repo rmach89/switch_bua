@@ -114,10 +114,10 @@ case "$FAMILY" in
             python3 "$ADDON_DIR/switch-pads.py" ryujinx "$ROM" || true
         fi
         COMMAND=("$EXE" --root-data-dir "$ROOT" --fullscreen "$ROM")
-        # the Emuendo build refuses to start as root, and Batocera runs everything as root: tools/not-root.so
-        # makes only its "am I root?" check answer no (see tools/not-root.c). The regular Ryujinx doesn't need it.
-        if [[ "$BUILD" == ryujinx_emuendo && -f "$ADDON_DIR/tools/not-root.so" ]]; then
-            COMMAND=(env "LD_PRELOAD=$ADDON_DIR/tools/not-root.so${LD_PRELOAD:+:$LD_PRELOAD}" "${COMMAND[@]}")
+        # the Emuendo build refuses to start as root, and Batocera runs everything as root: tools/as-user.py starts
+        # it as user 1000 in its own user namespace, where root's files are still its own
+        if [[ "$BUILD" == ryujinx_emuendo && -f "$ADDON_DIR/tools/as-user.py" ]]; then
+            COMMAND=(python3 "$ADDON_DIR/tools/as-user.py" "${COMMAND[@]}")
         fi ;;
     nxemu)
         log "NxEmu keeps its own settings and controllers (set them in F1 > Applications > NxEmu)."
