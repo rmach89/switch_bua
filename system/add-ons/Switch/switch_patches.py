@@ -256,12 +256,14 @@ def local_games():
     """{TITLE ID: name} of the games found on this computer, without opening the game files: the [title ID] in a
     game's file name, the game lists the yuzu-family emulators keep, and Ryujinx's per-game folders."""
     games = {}
-    if switch.ROMS.is_dir():
-        for root, folders, files in os.walk(switch.ROMS):
+    for place in (switch.ROMS, switch.CONTENT):
+        if not place.is_dir():
+            continue
+        for root, folders, files in os.walk(place):
             folders[:] = [f for f in folders if not f.startswith(".") and f.strip() != "Switch Apps"]
             for file in files:
                 found = TID.search(file)
-                if found and Path(file).suffix.lower() in switch.GAME_SUFFIXES:
+                if found and Path(file).suffix.lower() in switch.GAME_SUFFIXES and found.group(1)[-3:] in ("000", "800"):
                     name = re.sub(r"\s*[\[(].*", "", Path(file).stem).strip()
                     games.setdefault(base_game(found.group(1)), name)
     for folder in sorted(set(switch.YUZU_FOLDERS.values())):

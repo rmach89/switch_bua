@@ -707,15 +707,29 @@ def emulator_updates():
 
 
 def updates_and_dlc():
-    on = switch.external_content()
-    code, answer = yad("--form", "--width=640", "--separator=", "--text=<b>Updates and DLC</b>\n\n"
-                       f"When on, update and DLC files (.nsp, .xci) in {switch.ROMS} work\n"
-                       "without installing them in the emulator. This is the same setting as UPDATES AND DLC in the\n"
-                       "Switch system's settings in EmulationStation; a game's own setting there still wins.",
-                       "--field=Use updates and DLC from the games folder:CHK", "TRUE" if on else "FALSE",
-                       "--button=Cancel:1", "--button=Save:0")
-    if code == 0:
-        switch.set_external_content(answer.strip() == "TRUE")
+    while True:
+        on = switch.external_content()
+        stray = switch.content_in_games()
+        note = (f"\n\n{len(stray)} update and DLC file(s) are in the games folder, where EmulationStation lists them "
+                "as games:\nMove them puts updates in switch-content/updates and DLC in switch-content/dlc.") if stray else ""
+        code, answer = yad("--form", "--width=680", "--separator=", "--text=<b>Updates and DLC</b>\n\n"
+                           f"Put updates in {switch.CONTENT_FOLDERS['update']} and DLC in "
+                           f"{switch.CONTENT_FOLDERS['dlc']}\n(.nsp, .nsz, .xci, .xcz; the switch-content folder on the "
+                           "network share). When on, every emulator\nuses them from there without installing them. This is the same setting as "
+                           "UPDATES AND DLC\nin EmulationStation's Switch settings; a game's own setting there still "
+                           "wins." + note,
+                           "--field=Use updates and DLC from switch-content:CHK", "TRUE" if on else "FALSE",
+                           "--button=Cancel:1", *(["--button=Move them:2"] if stray else []), "--button=Save:0")
+        if code in (0, 2):
+            switch.set_external_content(answer.strip() == "TRUE")
+        if code != 2:
+            return
+        moved, left = switch.move_content(stray)
+        if moved:
+            switch.reload_es()
+        show("Updates and DLC", f"{len(moved)} file(s) moved to {switch.CONTENT}/updates and /dlc."
+             + (f"\n\n{len(left)} stayed in the games folder: a file of the same name is already in switch-content."
+                if left else ""))
 
 
 def notes():

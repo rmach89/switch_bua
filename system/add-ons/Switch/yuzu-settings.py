@@ -55,10 +55,13 @@ OPTIONS = {
 }
 # Set on every start from EmulationStation: no "are you sure" when the game is closed, no update check.
 FIXED = {("UI", "confirmClose"): "false", ("UI", "confirmStop"): "2", ("UI", "check_for_updates"): "false"}
-# Updates and DLC from the games folder: added to the emulator's external content folders (scanned for .nsp, .nsz,
-# .xci and .xcz, subfolders too), so they work without installing them. On unless ES sets it off.
+# Updates and DLC from /userdata/switch-content: added to the emulator's external content folders (scanned for .nsp,
+# .nsz, .xci and .xcz, subfolders too), so they work where they are, without installing them. On unless ES sets it
+# off. The games folder, used for this before, is taken out of that list.
 EXTERNAL_OPTION = "switch_external_content"
 GAMES_FOLDER = os.environ.get("SWITCH_ROMS", f"{USERDATA}/roms/switch")
+CONTENT_FOLDER = os.environ.get("SWITCH_CONTENT", f"{USERDATA}/switch-content")
+CONTENT_FOLDERS = [f"{CONTENT_FOLDER}/updates", f"{CONTENT_FOLDER}/dlc"]
 EXTERNAL_KEY = "Paths\\external_content_dirs"
 
 
@@ -180,14 +183,18 @@ def set_external_folders(ini, folders):
 
 
 def apply_external_content(ini, on):
-    """Adds or removes the games folder; other folders set in the emulator's window stay. True if changed."""
+    """Adds or removes the switch-content folder (and takes out the games folder, used before); other folders set in
+    the emulator's window stay. True if changed."""
     folders = external_folders(ini)
-    present = GAMES_FOLDER in [f.rstrip("/") for f in folders]
-    if on == present:
+    ours = {GAMES_FOLDER, CONTENT_FOLDER, *CONTENT_FOLDERS}
+    wanted = [f for f in folders if f.rstrip("/") not in ours] + (CONTENT_FOLDERS if on else [])
+    if wanted == folders:
         return False
-    wanted = [f for f in folders if f.rstrip("/") != GAMES_FOLDER] + ([GAMES_FOLDER] if on else [])
+    if on:
+        for folder in CONTENT_FOLDERS:
+            os.makedirs(folder, exist_ok=True)
     set_external_folders(ini, wanted)
-    print(f"[settings] updates and DLC from {GAMES_FOLDER}: {'on' if on else 'off'}")
+    print(f"[settings] updates and DLC from {CONTENT_FOLDER}: {'on' if on else 'off'}")
     return True
 
 

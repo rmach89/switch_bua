@@ -20,6 +20,9 @@ CONFIG = os.environ.get("SWITCH_RYUJINX_CONFIG", "/userdata/system/.config/Ryuji
 STATE_FILE = os.path.join(os.environ.get("SWITCH_ADDON_DIR", f"{USERDATA}/system/add-ons/Switch"),
                           os.environ.get("SWITCH_SETTINGS_STATE", "settings-state-ryujinx.json"))
 GAMES_FOLDER = os.environ.get("SWITCH_ROMS", f"{USERDATA}/roms/switch")
+# updates and DLC: read from here where they are (autoload_dirs), without installing them
+CONTENT_FOLDER = os.environ.get("SWITCH_CONTENT", f"{USERDATA}/switch-content")
+CONTENT_FOLDERS = [f"{CONTENT_FOLDER}/updates", f"{CONTENT_FOLDER}/dlc"]
 SYSTEM = "switch"
 
 
@@ -117,8 +120,9 @@ def every_key():
 
 
 def external_content(config, on):
-    """The games folder in the emulator's game list (game_dirs), and, when on, where it loads updates and DLC
-    from without installing them (autoload_dirs, in newer builds). True if changed."""
+    """The games folder in the emulator's game list (game_dirs), and, when on, the switch-content folder as where it
+    loads updates and DLC from without installing them (autoload_dirs, in newer builds; the games folder, used for
+    this before, is taken out). True if changed."""
     changed = False
     dirs = config.get("game_dirs")
     if isinstance(dirs, list) and GAMES_FOLDER not in [d.rstrip("/") for d in dirs if isinstance(d, str)]:
@@ -126,15 +130,15 @@ def external_content(config, on):
         changed = True
     auto = config.get("autoload_dirs")
     if isinstance(auto, list):
-        present = GAMES_FOLDER in [d.rstrip("/") for d in auto if isinstance(d, str)]
-        if on and not present:
-            auto.append(GAMES_FOLDER)
+        ours = {GAMES_FOLDER, CONTENT_FOLDER, *CONTENT_FOLDERS}
+        wanted = [d for d in auto if not (isinstance(d, str) and d.rstrip("/") in ours)] + (CONTENT_FOLDERS if on else [])
+        if wanted != auto:
+            config["autoload_dirs"] = wanted
             changed = True
-        elif not on and present:
-            config["autoload_dirs"] = [d for d in auto if not (isinstance(d, str) and d.rstrip("/") == GAMES_FOLDER)]
-            changed = True
-    if changed:
-        print(f"[settings] updates and DLC from {GAMES_FOLDER}: {'on' if on else 'off'}")
+            if on:
+                for folder in CONTENT_FOLDERS:
+                    os.makedirs(folder, exist_ok=True)
+            print(f"[settings] updates and DLC from {CONTENT_FOLDER}: {'on' if on else 'off'}")
     return changed
 
 

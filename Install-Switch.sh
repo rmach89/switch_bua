@@ -101,15 +101,23 @@ ls -1dt "$DEST"/install-backups/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf
 cp -a "$ADDON_SRC/." "$DEST/" || fail "Failed copying the add-on files."
 [[ -f "$DEST/updater.conf" ]] || cp "$DEST/updater.conf.default" "$DEST/updater.conf"
 chmod +x "$DEST"/*.sh "$DEST"/*.py "$DEST/switch-manager" 2>/dev/null
-mkdir -p "$DEST/emulators" "$ES_DEST" "$ROM_DIR" "$USERDATA/saves/switch" "$USERDATA/bios/switch"
+CONTENT_DIR="$USERDATA/switch-content"
+mkdir -p "$DEST/emulators" "$ES_DEST" "$ROM_DIR" "$CONTENT_DIR/updates" "$CONTENT_DIR/dlc" "$USERDATA/saves/switch" \
+    "$USERDATA/bios/switch"
 cp -f "$ES_SRC/es_systems_switch.cfg" "$ES_SRC/es_features_switch.cfg" "$ES_DEST/" \
     || fail "Failed copying the EmulationStation files."
-[[ -f "$ROM_DIR/_info.txt" ]] || printf '%s\n' "Switch games (.nsp, .xci, .nsz, .xcz, .nro) dumped from a console you own." \
-    "Updates and DLC can sit in this folder too." > "$ROM_DIR/_info.txt"
+if [[ ! -f "$ROM_DIR/_info.txt" ]] || grep -q "Updates and DLC can sit in this folder too" "$ROM_DIR/_info.txt"; then
+    printf '%s\n' "Switch games (.nsp, .xci, .nsz, .xcz, .nro) dumped from a console you own." \
+        "Updates go in /userdata/switch-content/updates, DLC in /userdata/switch-content/dlc." > "$ROM_DIR/_info.txt"
+fi
+[[ -f "$CONTENT_DIR/_info.txt" ]] || printf '%s\n' "Switch updates (in updates/) and DLC (in dlc/): .nsp, .nsz, .xci, .xcz." \
+    "Every emulator uses them from here without installing them." > "$CONTENT_DIR/_info.txt"
 [[ -f "$SOURCE_ROOT/install.sh" ]] && cp -f "$SOURCE_ROOT/install.sh" "$DEST/install.sh" && chmod +x "$DEST/install.sh"
 if [[ -f "$SOURCE_ROOT/.addon-version" ]]; then cp -f "$SOURCE_ROOT/.addon-version" "$DEST/addon-version"
 else rm -f "$DEST/addon-version"; fi
 log "Installed the add-on to $DEST and the Switch system to $ES_DEST"
+STRAY="$(USERDATA="$USERDATA" python3 "$DEST/switch.py" move-content --list 2>/dev/null | wc -l)"
+(( STRAY > 0 )) && log "$STRAY update and DLC file(s) are in the games folder: Switch Manager > Settings > Updates and DLC moves them to $CONTENT_DIR/updates and /dlc."
 
 changed="$(USERDATA="$USERDATA" python3 "$DEST/switch.py" migrate-conf 2>/dev/null)"
 [[ "$changed" == 0\ * ]] || log "batocera.conf: $changed (to this add-on's names; backup batocera.conf.switch-bak)"

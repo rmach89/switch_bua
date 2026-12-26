@@ -11,7 +11,8 @@ switch.py qt-config <build>         a yuzu-family build's qt-config.ini
 switch.py ryujinx-root <build>      a Ryujinx-family build's data folder (Config.json lives there)
 switch.py prepare <build>           copy /userdata/bios/switch in and link the saves (before a start)
 switch.py link-saves [build ...]    keep the emulators' saves and mods in /userdata/saves/switch
-switch.py migrate-conf              turn other Switch add-ons' emulator choices in batocera.conf into ours"""
+switch.py migrate-conf              turn other Switch add-ons' emulator choices in batocera.conf into ours
+switch.py move-content [--list]     move update and DLC files from the games folder to switch-content/updates and /dlc"""
 
 from __future__ import annotations
 
@@ -40,6 +41,9 @@ LOGS = Path(os.environ.get("SWITCH_LOG_DIR", USERDATA / "system/logs"))
 BATOCERA_CONF = Path(os.environ.get("BATOCERA_CONF", USERDATA / "system/batocera.conf"))
 ROMS = Path(os.environ.get("SWITCH_ROMS", USERDATA / "roms/switch"))
 SAVES = USERDATA / "saves/switch"
+# updates and DLC: every emulator reads them from here where they are, without installing them
+CONTENT = Path(os.environ.get("SWITCH_CONTENT", USERDATA / "switch-content"))
+CONTENT_FOLDERS = {"update": CONTENT / "updates", "dlc": CONTENT / "dlc"}
 # every emulator's mods, one folder for all: mods/<title ID>/<mod name>/(exefs|romfs|cheats)
 MODS = SAVES / "mods"
 BIOS = USERDATA / "bios/switch"
@@ -607,6 +611,60 @@ def all_games():
     return sorted(games)
 
 
+CONTENT_SUFFIXES = (".nsp", ".nsz", ".xci", ".xcz")
+UPDATE_TAG = re.compile(r"[\[(](upd|update)[\])]", re.I)
+DLC_TAG = re.compile(r"[\[(](dlc|addon|add-on)[\])]", re.I)
+
+
+def content_kind(name):
+    """'update', 'dlc' or '' for a file name: by the title ID in it (a game's ends in 000, an update's in 800, DLC's
+    in anything else), else by an [UPD] or [DLC] tag."""
+    tid = re.search(r"\b(01[0-9A-Fa-f]{14})\b", name)
+    if tid:
+        ending = tid.group(1)[-3:]
+        return "" if ending == "000" else "update" if ending == "800" else "dlc"
+    return "update" if UPDATE_TAG.search(name) else "dlc" if DLC_TAG.search(name) else ""
+
+
+def content_in_games():
+    """Update and DLC files in the games folder."""
+    found = []
+    if not ROMS.is_dir():
+        return found
+    for root, folders, files in os.walk(ROMS):
+        folders[:] = [f for f in folders if not f.startswith(".") and f.strip() != "Switch Apps"]
+        for name in files:
+            if name.startswith(".") or Path(name).suffix.lower() not in CONTENT_SUFFIXES:
+                continue
+            if content_kind(name):
+                found.append(Path(root) / name)
+    return sorted(found)
+
+
+def move_content(files=None):
+    """Moves update and DLC files from the games folder into /userdata/switch-content/updates and .../dlc, keeping
+    their subfolders. A file whose name is already there is left where it was. Returns (moved, left)."""
+    moved, left = [], []
+    for path in content_in_games() if files is None else files:
+        target = CONTENT_FOLDERS[content_kind(path.name)] / path.relative_to(ROMS)
+        if target.exists():
+            left.append(path)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.move(str(path), str(target))
+        except OSError:
+            left.append(path)
+            continue
+        moved.append(target)
+        with contextlib.suppress(OSError):
+            folder = path.parent
+            while folder != ROMS and not any(folder.iterdir()):
+                folder.rmdir()
+                folder = folder.parent
+    return moved, left
+
+
 def title_id(path):
     found = re.search(r"\[(0100[0-9A-Fa-f]{12})\]", path.name)
     return found.group(1).lower() if found else ""
@@ -890,6 +948,17 @@ def main(arguments):
         return 0
     if command == "es-apps":
         print("changed" if es_apps_gamelist() else "unchanged")
+        return 0
+    if command == "move-content":
+        if "--list" in rest:
+            for path in content_in_games():
+                print(path)
+            return 0
+        moved, left = move_content()
+        print(f"{len(moved)} update and DLC file(s) moved to {CONTENT}/updates and /dlc"
+              + (f"; {len(left)} left in the games folder (a file of that name is already there)" if left else ""))
+        if moved:
+            reload_es()
         return 0
     if command == "migrate-conf":
         print(f"{migrate_conf()} emulator choices updated")
