@@ -113,7 +113,12 @@ case "$FAMILY" in
         else
             python3 "$ADDON_DIR/switch-pads.py" ryujinx "$ROM" || true
         fi
-        COMMAND=("$EXE" --root-data-dir "$ROOT" --fullscreen "$ROM") ;;
+        COMMAND=("$EXE" --root-data-dir "$ROOT" --fullscreen "$ROM")
+        # recent Ryujinx builds refuse to start as root, and Batocera runs everything as root: tools/not-root.so
+        # makes only Ryujinx's "am I root?" check answer no (see tools/not-root.c)
+        if [[ -f "$ADDON_DIR/tools/not-root.so" ]]; then
+            COMMAND=(env "LD_PRELOAD=$ADDON_DIR/tools/not-root.so${LD_PRELOAD:+:$LD_PRELOAD}" "${COMMAND[@]}")
+        fi ;;
     nxemu)
         log "NxEmu keeps its own settings and controllers (set them in F1 > Applications > NxEmu)."
         COMMAND=("$EXE" "$ROM") ;;
