@@ -39,7 +39,7 @@ rm -f "$APPS_USER"/switch-*.desktop
 if have eden || have eden_pgo || have eden_nightly; then
     desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$ICONS/icon-eden.png"   # the add-on's own Eden picture
 fi
-{ have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$(icon ryujinx ryujinx ryujinx_emuendo)"
+{ have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$ICONS/icon-ryujinx.png"   # the add-on's own Ryujinx picture
 have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$(icon citron citron_neo)"
 have kenji_nx   && desktop kenji "Kenji-NX" "Open Kenji-NX" "$DEST/switch-open.sh kenji" "$(icon kenji kenji_nx)"
 have nxemu      && desktop nxemu "NxEmu" "Open NxEmu" "$DEST/switch-open.sh nxemu" "$(icon nxemu nxemu)"
