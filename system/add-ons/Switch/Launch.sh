@@ -133,6 +133,7 @@ fi
 export HOME="${HOME:-/userdata/system}"
 
 log "Starting: ${COMMAND[*]}"
+STARTED="$(date +%s)"
 # In a process group of its own, so the exit hotkey (switch-launch.py stop) ends the emulator and everything
 # it started.
 setsid "${COMMAND[@]}" &
@@ -143,4 +144,6 @@ wait "$GAME_PID"
 STATUS=$?
 while kill -0 "$GAME_PID" 2>/dev/null; do wait "$GAME_PID"; STATUS=$?; done
 log "Emulator exited with status $STATUS"
+# the saves this game changed, backed up (Switch Manager > Games > Save backup > Automatic backups)
+timeout 120 python3 "$ADDON_DIR/switch_saves.py" auto --since "$STARTED" 2>&1 | sed 's/^/[Switch] /'
 exit "$STATUS"

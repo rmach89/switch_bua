@@ -131,10 +131,10 @@ class QtIni:
         return [value, default]
 
     def set(self, section, key, value, default):
-        start, end = self._section(section)
+        start, _ = self._section(section)
         if start is None:
             self.lines += ["", f"[{section}]"]
-            start, end = len(self.lines) - 1, len(self.lines)
+            start = len(self.lines) - 1
         for name, val in ((key + "\\default", default), (key, value)):
             if val is None:
                 continue

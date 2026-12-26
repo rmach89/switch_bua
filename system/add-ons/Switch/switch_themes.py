@@ -187,14 +187,12 @@ class Art:
             see_through = False
         if kind == "background" or (kind is None and not see_through):
             return self.background(size)
-        wide = size[0] > size[1] * 1.2
         if see_through:
             canvas = Image.new("RGBA", size, (0, 0, 0, 0))
             box = model.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox() or (0, 0, *model.size)
             share = max((box[2] - box[0]) / model.width, (box[3] - box[1]) / model.height)
             shape = model.getchannel("A")
             filled = sum(shape.crop(box).resize((32, 32)).tobytes()) / (255 * 1024)
-            wide = (box[2] - box[0]) > (box[3] - box[1]) * 1.2
             if kind is None and filled < 0.75 and (box[2] - box[0]) > (box[3] - box[1]) * 2.4:
                 kind = "logo"
             if kind in (None, "logo") and filled > 0.75:

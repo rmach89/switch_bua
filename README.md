@@ -173,7 +173,9 @@ cancels (and goes back from a sub-menu), X closes, Y does the window's extra but
     (60 and 120 FPS, say) lets you pick which. They go into the shared mods folder, so they work in every emulator.
   - **Save backup**: back up games' saves to zips in `/userdata/saves/switch/backups`, put a backup back, or copy a
     game's save between the Eden-type emulators and Ryujinx (the game has to have been started once in the one it
-    goes to). The save being replaced is always backed up first.
+    goes to). The save being replaced is always backed up first. **Automatic backups** (on by default) backs up
+    the saves a game changed each time it closes, keeping the newest few of each game (5 unless you choose; backups
+    made by hand are never deleted); turn it off or change how many are kept there.
   - **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
     glitches after an emulator update.
 - **Tools**:

@@ -968,12 +968,34 @@ FAMILY_NAMES = {"yuzu": "Eden-type", "ryujinx": "Ryujinx"}
 
 def save_backup():
     choices = {"Back up saves": back_up_saves, "Restore a backup": restore_backup,
-               "Copy a save between Eden and Ryujinx": copy_save}
+               "Copy a save between Eden and Ryujinx": copy_save, "Automatic backups": automatic_backups}
     code, choice = yad("--list", "--no-headers", "--width=640", "--height=320", "--separator=", "--column=Choice",
                        "--text=<b>Save backup</b>\n\nBackups are zips in /userdata/saves/switch/backups.",
                        "--button=Close:1", "--button=Open:0", *choices)
     if code == 0 and choice in choices:
         choices[choice]()
+
+
+def automatic_backups():
+    import switch_saves
+    on, keep = switch_saves.auto_settings()
+    code, answer = yad("--form", "--width=640", "--separator=|",
+                       "--text=<b>Automatic backups</b>\n\nWhen a game closes, the saves it changed are backed up to "
+                       "/userdata/saves/switch/backups.\nOnly the newest few of each game are kept; backups made by "
+                       "hand are never deleted.",
+                       "--field=Back up saves when a game closes:CHK", "TRUE" if on else "FALSE",
+                       "--field=Backups to keep per game:NUM", f"{keep}!1..50!1",
+                       "--button=Cancel:1", "--button=Save:0")
+    if code != 0:
+        return
+    fields = (answer.split("|") + ["", ""])[:2]
+    try:
+        keep = int(float(fields[1] or keep))
+    except ValueError:
+        pass
+    switch_saves.set_auto(fields[0].strip() == "TRUE", keep)
+    show("Automatic backups", ("On: the newest {} backups of each game are kept.".format(max(1, min(50, keep))))
+         if fields[0].strip() == "TRUE" else "Off: saves are only backed up when you choose to.")
 
 
 def back_up_saves():

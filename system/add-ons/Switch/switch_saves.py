@@ -9,7 +9,9 @@
 switch_saves.py backup [<title ID> ...]     back up those games' saves (all when none given)
 switch_saves.py backups                    the backups
 switch_saves.py restore <zip>              put a backup back (what is there now is backed up first)
-switch_saves.py copy <title ID> yuzu|ryujinx   copy a game's save to the other family"""
+switch_saves.py copy <title ID> yuzu|ryujinx   copy a game's save to the other family
+switch_saves.py auto --since <seconds>      back up the saves changed since then, keeping the newest few
+                                           (what a game's end runs; off when save_backup_auto=off in switch.conf)"""
 
 from __future__ import annotations
 
@@ -176,6 +178,51 @@ def restore(zip_path):
     return before
 
 
+# --------------------------------------------------------------------- automatic backups
+
+AUTO_NOTE = "auto"
+KEEP_DEFAULT = 5
+
+
+def auto_settings():
+    """(on, how many automatic backups to keep per game and emulator family)"""
+    conf = switch.read_conf()
+    try:
+        keep = max(1, min(50, int(conf.get("save_backup_keep", KEEP_DEFAULT))))
+    except ValueError:
+        keep = KEEP_DEFAULT
+    return conf.get("save_backup_auto", "on") != "off", keep
+
+
+def set_auto(on, keep):
+    switch.set_conf("save_backup_auto", "on" if on else "off")
+    switch.set_conf("save_backup_keep", str(max(1, min(50, int(keep)))))
+
+
+def auto_backup(since, keep=None):
+    """Backs up every save changed since then (a game that just closed), then keeps only the newest automatic
+    backups of each game. Returns the backups made."""
+    on, kept = auto_settings()
+    if not on:
+        return []
+    keep = keep or kept
+    names = game_names()
+    made = []
+    for save in find_saves():
+        if save["changed"] >= since:
+            made.append(backup(save, names, AUTO_NOTE))
+            prune(save["tid"], save["family"], keep)
+    return made
+
+
+def prune(tid, family, keep):
+    """Deletes a game's oldest automatic backups beyond keep. Backups made by hand are never deleted."""
+    autos = [b for b in backups() if b.get("note") == AUTO_NOTE and b["tid"] == tid and b["family"] == family]
+    for old in autos[keep:]:
+        with contextlib.suppress(OSError):
+            old["path"].unlink()
+
+
 # ------------------------------------------------------------------------------- copies
 
 def copy_save(tid, to_family, report=None):
@@ -235,6 +282,10 @@ def main(arguments):
     if command == "restore" and rest:
         before = restore(rest[0])
         print(f"restored; the save that was there is in {before}" if before else "restored")
+        return 0
+    if command == "auto" and len(rest) == 2 and rest[0] == "--since":
+        for made in auto_backup(float(rest[1])):
+            print(f"saves backed up: {made.name}")
         return 0
     if command == "copy" and len(rest) == 2 and rest[1] in FAMILIES:
         print(f"copied; the save that was there is in {copy_save(rest[0], rest[1])}")
