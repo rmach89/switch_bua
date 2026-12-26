@@ -69,6 +69,8 @@ publishes one) before anything is replaced, and the previous build is kept in `u
 
 ## In EmulationStation
 
+<p align="center"><img src="docs/es-switch-settings.png" alt="EmulationStation's Switch settings: emulator, core and the option sections" width="900"></p>
+
 **Choosing the emulator.** Each emulator is an EmulationStation emulator of its own, with its builds as cores.
 
 - **One game:** the game's *Advanced game options* > **EMULATOR**.
@@ -112,6 +114,7 @@ and mods already in an emulator are moved over the first time.
 ## F1 menu
 
 <p align="center"><img src="docs/f1-menu.png" alt="F1 > Applications with the Switch shortcuts" width="720"></p>
+<p align="center"><img src="docs/f1-open-eden-ryujinx.png" alt="Opening Eden or Ryujinx from F1 asks which build" width="720"></p>
 
 **F1 > Applications** has one shortcut per installed emulator, each with the add-on's own picture, and **Switch
 Manager**. Eden asks Stable, PGO or Nightly; Yuzu asks mainline or Early Access; Ryujinx asks Ryujinx or Ryujinx
