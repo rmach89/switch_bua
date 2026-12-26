@@ -15,6 +15,8 @@ Usage:
   Switch-Updater.py --update               update installed builds that have a newer release
   Switch-Updater.py --update --only ryujinx,eden_pgo
   Switch-Updater.py --check                show installed vs. latest, change nothing
+                    [--installed]       only what Update everything would touch (Switch Manager's check)
+                    [--machine]         plus one "@@check <build> <state> <version>" line per build
   Switch-Updater.py --remove --only yuzu   delete builds
   Switch-Updater.py --update --force       download again even if the versions match
 
@@ -55,6 +57,7 @@ PROGRESS = os.environ.get("SWITCH_PROGRESS") == "1"
 
 ARGS = sys.argv[1:]
 AUTO_MODE = "--auto" in ARGS
+QUICK = AUTO_MODE or "--quick" in ARGS  # short network timeouts (game start, Switch Manager opening)
 
 
 def arg_value(name, default=None):
@@ -144,7 +147,7 @@ def request(url, accept=None):
     token = os.environ.get("GITHUB_TOKEN") or CONF.get("github_token")
     if token and "api.github.com" in url:
         headers["Authorization"] = f"Bearer {token}"
-    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20 if AUTO_MODE else 120)
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20 if QUICK else 120)
 
 
 # Some self-hosted servers (Citron Neo's, behind Cloudflare) turn away Python's own HTTP client; curl gets through.
@@ -647,8 +650,12 @@ def main():
                 return 0
     elif mode == "install-missing":
         kinds = [k for k in BUILDS if k not in OPTIONAL]
+    elif mode == "check" and "--installed" in ARGS:
+        # what Update everything would touch: the installed builds and the default ones still missing
+        kinds = [k for k in BUILDS if present(k) or k not in OPTIONAL]
     else:
         kinds = [k for k in BUILDS if mode == "check" or present(k)]
+    machine = "--machine" in ARGS  # one "@@check <build> <current|update|missing|error> <version>" line each
     unknown = [k for k in kinds if k not in BUILDS]
     if unknown:
         err(f"unknown build(s): {', '.join(unknown)}; valid: {', '.join(BUILDS)}")
@@ -689,13 +696,18 @@ def main():
             release = finder(build)()
         except Exception as e:  # noqa: BLE001 - report it and go on with the others
             failures.append(f"{build}: {e}")
+            if machine:
+                print(f"@@check {build} error -", flush=True)
             continue
         installed = builds_state.get(build, {})
         if mode == "check":
+            current = here and installed.get("release_id") == release.version
             status = "not installed" if not here else (
-                "up to date" if installed.get("release_id") == release.version else
-                f"update available (installed: {installed.get('tag', 'unknown')})")
+                "up to date" if current else f"update available (installed: {installed.get('tag', 'unknown')})")
             log(f"{build:13} latest {release.version:<34} {status}")
+            if machine:
+                state = "missing" if not here else "current" if current else "update"
+                print(f"@@check {build} {state} {release.version.replace(' ', '_')}", flush=True)
             continue
         if here and installed.get("release_id") == release.version and not force:
             log(f"{build}: up to date ({installed.get('tag', release.version)})")
