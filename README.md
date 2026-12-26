@@ -111,10 +111,13 @@ and mods already in an emulator are moved over the first time.
 
 ## F1 menu
 
-**F1 > Applications** has one shortcut per installed emulator (Eden asks Stable, PGO or Nightly; Yuzu asks mainline
-or Early Access; Ryujinx asks Ryujinx or Ryujinx (Emuendo) once online play is set up) and **Switch Manager**. Eden's
-and Ryujinx's shortcuts have the add-on's own pictures; the others show the emulator's own icon, taken from its build. Opening an emulator there uses the same folders as your games, for its own
-settings or to install updates and DLC.
+<p align="center"><img src="docs/f1-menu.png" alt="F1 > Applications with the Switch shortcuts" width="720"></p>
+
+**F1 > Applications** has one shortcut per installed emulator, each with the add-on's own picture, and **Switch
+Manager**. Eden asks Stable, PGO or Nightly; Yuzu asks mainline or Early Access; Ryujinx asks Ryujinx or Ryujinx
+(Emuendo) once online play is set up. Citron Neo, Sudachi, Suyu and Yuzu show up once installed from **Optional
+emulators**. Opening an emulator there uses the same folders as your games, for its own settings or to install
+updates and DLC.
 
 **Switch Home Menu** (in EmulationStation's Switch Apps, with Eden installed) starts the default emulator on its home screen instead of its game list, without asking: the default build when it is an Eden build, otherwise the first Eden build installed (the home screen needs Eden).
 
@@ -132,8 +135,11 @@ turn on **switch** in *Main menu > System settings > Services*.
 
 ## Switch Manager
 
+<p align="center"><img src="docs/switch-manager.png" alt="Switch Manager's main menu" width="720"></p>
+<p align="center"><img src="docs/switch-manager-submenus.png" alt="Switch Manager's Play together, Games and Tools menus" width="900"></p>
+
 **F1 > Applications > Switch Manager** works with a controller as well as a mouse and keyboard: A goes ahead, B
-cancels, X closes, Y does the window's extra button.
+cancels (and goes back from a sub-menu), X closes, Y does the window's extra button.
 
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
 - **Optional emulators**: download or remove Citron Neo, Sudachi, Suyu, Yuzu and Yuzu Early Access.

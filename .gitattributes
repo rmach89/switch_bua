@@ -2,3 +2,4 @@
 *.png binary
 *.zip binary
 *.AppImage binary
+docs/ export-ignore
