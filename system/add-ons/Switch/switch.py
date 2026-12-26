@@ -731,6 +731,58 @@ def es_apps_gamelist():
     return True
 
 
+# ------------------------------------------------------------------ theme artwork
+THEME_ART = HOME / "theme-art"  # the pictures made for each theme; the themes link to them
+
+
+def theme_folders():
+    """{folder: name} for the themes in /userdata (Batocera's own themes already have Switch artwork)."""
+    found = {}
+    for parent in (USERDATA / "themes", SYSTEM_HOME / "configs/emulationstation/themes"):
+        if parent.is_dir():
+            for theme in sorted(parent.iterdir()):
+                if theme.is_dir() and not theme.name.startswith("."):
+                    found[theme.resolve()] = theme.name
+    return found
+
+
+def add_theme_art(report=None):
+    """Adds Batocera's Switch artwork to every theme in /userdata that has art for other Nintendo consoles
+    (Wii U, Wii, GameCube, N64) and none for the Switch. Returns {theme: files added}."""
+    import switch_themes
+    art, results = switch_themes.Art(HOME), {}
+    themes = theme_folders()
+    for number, (theme, name) in enumerate(themes.items()):
+        if report:
+            report.check()
+            report.percent(100 * number / max(1, len(themes)))
+            report.message(f"Adding Switch artwork to {name}")
+        try:
+            results[name] = switch_themes.install(theme, art, THEME_ART / name)
+        except (OSError, ValueError) as error:
+            print(f"{name}: {error}", file=sys.stderr)
+    return results
+
+
+def remove_theme_art():
+    """Takes away every picture add_theme_art added."""
+    import switch_themes
+    removed = 0
+    for theme, name in theme_folders().items():
+        with contextlib.suppress(OSError, ValueError):
+            switch_themes.uninstall(theme, THEME_ART / name)
+            removed += 1
+    shutil.rmtree(THEME_ART, ignore_errors=True)
+    return removed
+
+
+def reload_es():
+    with contextlib.suppress(Exception):
+        import urllib.request
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener.open("http://127.0.0.1:1234/reloadgames", timeout=3).read()
+
+
 # ----------------------------------------------------------------------------- main
 
 def main(arguments):
@@ -773,6 +825,15 @@ def main(arguments):
             print(found)
             return 0
         return 1
+    if command == "theme-art":
+        if "--remove" in rest:
+            remove_theme_art()
+            print("Switch artwork taken out of the themes")
+        else:
+            for name, count in add_theme_art().items():
+                print(f"{name}: {count} file(s) added")
+        reload_es()
+        return 0
     if command == "es-apps":
         print("changed" if es_apps_gamelist() else "unchanged")
         return 0

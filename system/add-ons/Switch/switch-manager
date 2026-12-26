@@ -340,6 +340,31 @@ def es_apps():
          "(it is asked to; if not, restart it).")
 
 
+def theme_art():
+    """Batocera's Switch artwork for the themes in /userdata that have none."""
+    code, _ = yad("--width=680", "--button=Cancel:1", "--button=Remove:2", "--button=Add:0",
+                  "--text=<b>Theme artwork</b>\n\nBatocera's own themes have Switch artwork. Themes you added in "
+                  "/userdata/themes\nmay not: this copies Batocera's Switch logo, console, controller and background "
+                  "into them,\nsized like that theme's art for the other Nintendo consoles. Remove takes it out again.")
+    if code == 2:
+        switch.remove_theme_art()
+        switch.reload_es()
+        show("Theme artwork", "The Switch artwork this added is taken out of your themes.")
+        return
+    if code != 0:
+        return
+    try:
+        result = working("Adding Switch artwork to your themes", switch.add_theme_art)
+    except ValueError as error:
+        show("Theme artwork", str(error))
+        return
+    if result is None:
+        return
+    switch.reload_es()
+    show("Theme artwork", "\n".join(f"{name}: " + (f"{count} files added" if count else "nothing to add")
+                                     for name, count in result.items()) or "No themes found in /userdata/themes.")
+
+
 def window_style():
     current = switch.read_conf().get("WINDOW_THEME", "system").lower()
     choices = "!".join(("^" if value == current else "") + label for label, value in WINDOW_STYLES.items())
@@ -1002,6 +1027,7 @@ ACTIONS = {
     "Update everything": update,
     "Optional emulators (Sudachi, Suyu, Yuzu)": optional_emulators,
     "Online play (Emuendo)": online_play,
+    "Theme artwork": theme_art,
     "Check this computer": check,
     "Show the last game log": show_log,
     "Clear shader cache": shader_cache,

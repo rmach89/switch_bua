@@ -133,6 +133,10 @@ cancels, X closes, Y does the window's extra button.
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
 - **Optional emulators**: download or remove Sudachi, Suyu, Yuzu and Yuzu Early Access.
 - **Online play (Emuendo)**: see below.
+- **Theme artwork**: Batocera's own themes have Switch artwork; themes you added in `/userdata/themes` may not.
+  **Add** copies Batocera's Switch logo, console, controller and background into them, sized and named like that
+  theme's art for the other Nintendo consoles (Wii U, Wii, GameCube, N64). Themes that already have Switch art are
+  left alone; **Remove** takes out what it added. Uninstalling does that too.
 - **Check this computer**: CPU, graphics, memory, Batocera's launcher, installed emulators, the Switch system,
   games, saves, shortcuts and the boot service.
 - **Show the last game log**.

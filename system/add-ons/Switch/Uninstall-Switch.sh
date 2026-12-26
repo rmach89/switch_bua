@@ -55,6 +55,7 @@ main() {
     rm -f "$APPS_USER"/switch-*.desktop
     for l in "$APPS_SYS"/switch-*.desktop; do [[ -L "$l" ]] && rm -f "$l"; done
     rm -f "$USERDATA/roms/switch/_info.txt"
+    [[ -f "$DEST/switch.py" ]] && USERDATA="$USERDATA" python3 "$DEST/switch.py" theme-art --remove >/dev/null 2>&1   # theme artwork it added
     rm -f "$USERDATA/roms/switch/Switch Apps/"*.switchapp; rmdir "$USERDATA/roms/switch/Switch Apps" 2>/dev/null
     [[ -f "$DEST/switch.py" ]] && USERDATA="$USERDATA" python3 "$DEST/switch.py" es-apps >/dev/null 2>&1   # their gamelist lines
 
