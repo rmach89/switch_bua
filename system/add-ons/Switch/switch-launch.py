@@ -139,7 +139,7 @@ def stop_command():
 
 # ------------------------------------------------------- Batocera's launcher
 
-APPS = ("eden", "ryujinx", "citron", "nxemu", "sudachi", "suyu", "yuzu")
+APPS = ("eden", "ryujinx", "citron", "nxemu", "sudachi", "suyu", "yuzu", "home")
 
 
 def open_app(path):

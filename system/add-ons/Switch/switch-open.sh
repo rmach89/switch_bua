@@ -23,7 +23,10 @@ case "$WHICH" in
     nxemu)   TITLE="NxEmu";      BUILDS=(nxemu);      LABELS=("NxEmu") ;;
     sudachi) TITLE="Sudachi";    BUILDS=(sudachi);    LABELS=("Sudachi") ;;
     suyu)    TITLE="Suyu";       BUILDS=(suyu);       LABELS=("Suyu") ;;
-    *) echo "Usage: $0 eden|yuzu|ryujinx|citron|nxemu|sudachi|suyu"; exit 2 ;;
+    # Eden started on its home screen (-qlaunch) instead of its game list
+    home)    TITLE="Switch Home Menu"; BUILDS=(eden eden_pgo eden_nightly)
+             LABELS=("Eden Stable" "Eden PGO" "Eden Nightly") ;;
+    *) echo "Usage: $0 eden|yuzu|ryujinx|citron|nxemu|sudachi|suyu|home"; exit 2 ;;
 esac
 
 GUI=""
@@ -95,6 +98,7 @@ case "$(python3 "$HELPER" family "$BUILD")" in
              # the Emuendo build refuses to start as root (Batocera's only user): see tools/as-user.py
              [[ "$BUILD" == ryujinx_emuendo && -f "$DEST/tools/as-user.py" ]] && COMMAND=(python3 "$DEST/tools/as-user.py" "${COMMAND[@]}") ;;
 esac
+[[ "$WHICH" == home ]] && COMMAND+=(-f -qlaunch)
 if [[ "$EXE" == *.AppImage ]] && { [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; }; }; then
     export APPIMAGE_EXTRACT_AND_RUN=1
 fi

@@ -650,6 +650,86 @@ def migrate_conf():
     return changed
 
 
+# ------------------------------------------------------------- Switch Apps artwork
+APP_ART = HOME / "assets/apps"
+APP_DESCRIPTIONS = {
+    "eden": "Opens Eden's window: settings, controllers, updates and DLC. Asks for Stable, PGO or Nightly.",
+    "ryujinx": "Opens Ryujinx's window. Asks for the regular build or Ryujinx (Emuendo) for online play.",
+    "citron": "Opens Citron Neo's window: settings, controllers, updates and DLC.",
+    "nxemu": "Opens NxEmu's window and its settings.",
+    "sudachi": "Opens Sudachi's window: settings, controllers, updates and DLC.",
+    "suyu": "Opens Suyu's window: settings, controllers, updates and DLC.",
+    "yuzu": "Opens Yuzu's window. Asks for mainline or Early Access.",
+    "home": "Starts Eden on its home screen instead of its game list.",
+    "manager": "Switch Manager: updates, optional emulators, online play, settings and uninstall.",
+}
+
+
+def es_apps_gamelist():
+    """Gives the Switch Apps entries (switch-shortcuts.sh) their artwork and descriptions in the Switch list's
+    gamelist.xml: only lines for ./Switch Apps/ are added, changed or removed. Returns True when it changed."""
+    import xml.etree.ElementTree as ET
+    folder = ROMS / "Switch Apps"
+    gamelist = ROMS / "gamelist.xml"
+    try:
+        tree = ET.parse(gamelist) if gamelist.is_file() else ET.ElementTree(ET.Element("gameList"))
+    except (ET.ParseError, OSError):
+        return False  # a gamelist this can't read is left alone
+    root = tree.getroot()
+    before = ET.tostring(root)
+    wanted = {}
+    for entry in sorted(folder.glob("*.switchapp")) if folder.is_dir() else []:
+        with contextlib.suppress(OSError, IndexError):
+            ident = entry.read_text(encoding="utf-8", errors="replace").split()[0].strip().lower()
+            wanted[f"./Switch Apps/{entry.name}"] = (entry.stem, ident)
+    for node in list(root):
+        path = (node.findtext("path") or "").strip()
+        if node.tag == "game" and path.startswith("./Switch Apps/") and path not in wanted:
+            root.remove(node)
+    by_path = {(node.findtext("path") or "").strip(): node for node in root if node.tag == "game"}
+    for path, (name, ident) in wanted.items():
+        node = by_path.get(path)
+        if node is None:
+            node = ET.SubElement(root, "game")
+        fields = {"path": path, "name": name, "desc": APP_DESCRIPTIONS.get(ident, ""), "developer": "Switch for Batocera",
+                  "genre": "Application"}
+        for kind, field in (("box", "image"), ("box", "thumbnail"), ("logo", "marquee")):
+            art = APP_ART / f"{ident}-{kind}.png"
+            if art.is_file():
+                fields[field] = str(art)
+        for key, value in fields.items():
+            child = node.find(key)
+            if child is None:
+                child = ET.SubElement(node, key)
+            child.text = value
+    folder_node = next((n for n in root if n.tag == "folder" and (n.findtext("path") or "").strip() == "./Switch Apps"), None)
+    if wanted:
+        if folder_node is None:
+            folder_node = ET.SubElement(root, "folder")
+        for key, value in (("path", "./Switch Apps"), ("name", "Switch Apps"),
+                           ("desc", "The emulators' windows, the home menu and Switch Manager."),
+                           ("image", str(APP_ART / "manager-box.png"))):
+            child = folder_node.find(key)
+            if child is None:
+                child = ET.SubElement(folder_node, key)
+            child.text = value
+    elif folder_node is not None:
+        root.remove(folder_node)
+    if ET.tostring(root) == before:
+        return False
+    backup = gamelist.with_name("gamelist.xml.switch-bak")
+    if gamelist.is_file() and not backup.exists():
+        shutil.copy2(gamelist, backup)
+    ET.indent(tree, space="\t")
+    tmp = gamelist.with_name("gamelist.xml.switch-tmp")
+    tree.write(tmp, encoding="utf-8", xml_declaration=True)
+    os.replace(tmp, gamelist)
+    with contextlib.suppress(Exception):  # EmulationStation reloads its lists, when it is running
+        import urllib.request
+        urllib.request.urlopen("http://127.0.0.1:1234/reloadgames", timeout=3).read()
+    return True
+
+
 # ----------------------------------------------------------------------------- main
 
 def main(arguments):
@@ -692,6 +772,9 @@ def main(arguments):
             print(found)
             return 0
         return 1
+    if command == "es-apps":
+        print("changed" if es_apps_gamelist() else "unchanged")
+        return 0
     if command == "migrate-conf":
         print(f"{migrate_conf()} emulator choices updated")
         return 0

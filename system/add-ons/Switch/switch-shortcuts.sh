@@ -42,9 +42,10 @@ mkdir -p "$APPS_USER" "$APPS_ES"
 rm -f "$APPS_USER"/switch-*.desktop "$APPS_ES"/*.switchapp
 if have eden || have eden_pgo || have eden_nightly; then
     desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$ICONS/icon-eden.png"   # the add-on's own Eden picture
+    desktop home "Switch Home Menu" "Eden on its home screen" "$DEST/switch-open.sh home" "$ICONS/icon-home.png"
 fi
 { have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$ICONS/icon-ryujinx.png"   # the add-on's own Ryujinx picture
-have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$(icon citron citron_neo)"
+have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$ICONS/icon-citron.png"   # the add-on's own Citron Neo picture
 have nxemu      && desktop nxemu "NxEmu" "Open NxEmu" "$DEST/switch-open.sh nxemu" "$(icon nxemu nxemu)"
 have sudachi    && desktop sudachi "Sudachi" "Open Sudachi" "$DEST/switch-open.sh sudachi" "$(icon sudachi sudachi)"
 have suyu       && desktop suyu "Suyu" "Open Suyu" "$DEST/switch-open.sh suyu" "$(icon suyu suyu)"
@@ -53,6 +54,9 @@ if have yuzu || have yuzu_ea; then
 fi
 desktop manager "Switch Manager" "Updates, settings and uninstall for Switch" "python3 $DEST/switch-manager" \
     "$ICONS/icon-manager.png"
+
+# the Switch Apps entries' artwork and descriptions in EmulationStation's Switch list
+USERDATA="$USERDATA" SWITCH_ADDON_DIR="$DEST" python3 "$DEST/switch.py" es-apps >/dev/null 2>&1 || true
 
 # /usr/share/applications is rebuilt every boot; the "switch" service links these shortcuts into it at startup.
 # Refresh the links now too.

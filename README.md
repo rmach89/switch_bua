@@ -111,9 +111,13 @@ or Early Access; Ryujinx asks Ryujinx or Ryujinx (Emuendo) once online play is s
 and Ryujinx's shortcuts have the add-on's own pictures; the others show the emulator's own icon, taken from its build. Opening an emulator there uses the same folders as your games, for its own
 settings or to install updates and DLC.
 
+**Switch Home Menu** (with Eden installed) starts Eden on its home screen instead of its game list.
+
 The same entries are in EmulationStation's Switch list, in a **Switch Apps** folder at the top: one per installed
-emulator and Switch Manager, opened with the controller like a game (EmulationStation comes back when the window
-closes). They are small `.switchapp` files in `/userdata/roms/switch/Switch Apps`, kept in step with the F1 menu.
+emulator, Switch Home Menu and Switch Manager, opened with the controller like a game (EmulationStation comes back when
+the window closes), each with its own box art, logo and description. They are small `.switchapp` files in
+`/userdata/roms/switch/Switch Apps`, kept in step with the F1 menu; their lines in the Switch `gamelist.xml` are kept
+up to date (your games' lines are not touched; the first change keeps `gamelist.xml.switch-bak`).
 
 Batocera rebuilds `/usr/share` at every boot, so a small service, `/userdata/system/services/switch`, links the
 shortcuts back at startup. It only makes links to files in `/userdata`. If the shortcuts are missing after a reboot,

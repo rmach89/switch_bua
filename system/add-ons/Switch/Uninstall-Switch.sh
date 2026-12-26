@@ -56,6 +56,7 @@ main() {
     for l in "$APPS_SYS"/switch-*.desktop; do [[ -L "$l" ]] && rm -f "$l"; done
     rm -f "$USERDATA/roms/switch/_info.txt"
     rm -f "$USERDATA/roms/switch/Switch Apps/"*.switchapp; rmdir "$USERDATA/roms/switch/Switch Apps" 2>/dev/null
+    [[ -f "$DEST/switch.py" ]] && USERDATA="$USERDATA" python3 "$DEST/switch.py" es-apps >/dev/null 2>&1   # their gamelist lines
 
     if (( RM_SETTINGS )) && [[ -f "$CONF" ]]; then
         echo "[Uninstall] Removing the switch options from batocera.conf (backup: batocera.conf.switch-bak)..."
