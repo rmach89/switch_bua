@@ -44,7 +44,8 @@ mkdir -p "$APPS_USER" "$APPS_ES"
 rm -f "$APPS_USER"/switch-*.desktop "$APPS_ES"/*.switchapp
 if have eden || have eden_pgo || have eden_nightly; then
     desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$ICONS/icon-eden.png"   # the add-on's own Eden picture
-    desktop home "Switch Home Menu" "Eden on its home screen" "$DEST/switch-open.sh home" "$ICONS/icon-home.png"
+    # the home menu is an EmulationStation entry only (not in F1)
+    [[ "$HIDDEN" == *",home,"* ]] || printf 'home\n' > "$APPS_ES/Switch Home Menu.switchapp"
 fi
 { have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$ICONS/icon-ryujinx.png"   # the add-on's own Ryujinx picture
 have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$ICONS/icon-citron.png"   # the add-on's own Citron Neo picture
