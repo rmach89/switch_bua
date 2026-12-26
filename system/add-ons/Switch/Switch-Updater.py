@@ -28,6 +28,7 @@ file type, SHA-256 when GitHub publishes one) before anything is replaced; the p
 update-backups/. Sources can be changed in updater.conf (see updater.conf.default).
 """
 
+import contextlib
 import hashlib
 import html
 import json
@@ -247,8 +248,21 @@ def forgejo_release(api, repo, patterns):
                     if re.search(r"(?i)nightly|latest|continuous", tag):
                         tag = f"{tag}@{(a.get('created_at') or rel.get('published_at') or '')[:19]}"  # rolling tag
                     return Release(tag, a.get("browser_download_url"), a.get("name"),
-                                   a.get("size"), source=f"{api.split('/api')[0]}/{repo}")
+                                   a.get("size"), published_sha256(rel.get("assets", []), a.get("name", "")),
+                                   source=f"{api.split('/api')[0]}/{repo}")
     raise LookupError(f"no release with a Linux build on {api.split('/api')[0]}/{repo}")
+
+
+def published_sha256(assets, name):
+    """The file's SHA-256 from a SHA256SUMS file in the same release (Citron publishes one), else None."""
+    for a in assets:
+        if re.search(r"(?i)sha256sums(\.txt)?$", a.get("name", "")):
+            with contextlib.suppress(urllib.error.URLError, OSError, ValueError):
+                for line in get_text(a.get("browser_download_url")).splitlines():
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[-1].lstrip("*") == name and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                        return parts[0].lower()
+    return None
 
 
 # ---------------------------------------------------------------------- the builds
@@ -310,8 +324,13 @@ def forgejo_first(api, repos, patterns):
 def citron():
     """Citron Neo from its own server (git.mythrax-rs.org; its GitHub was taken down in November 2026):
     nightly builds in Citron-NEO/CI, dated releases in Citron-NEO/emulator."""
-    patterns = ([r"linux-x86_64_v3\.AppImage$"] if CPU_V3 else []) + [r"linux-x86_64\.AppImage$",
-                                                                      r"linux.*x86_64.*\.AppImage$"]
+    # x86-64-v3 CPUs (AVX2 and friends) get the v3 build, others the regular x86_64 one. Names seen:
+    # Citron-linux-nightly-<commit>-v3.AppImage / -x86_64.AppImage, and the older
+    # citron_nightly-<commit>-linux-x86_64_v3.AppImage / -linux-x86_64-use-nopgo.AppImage
+    v3 = [r"^(?!.*aarch64).*linux.*[-_]v3\.AppImage$", r"^(?!.*aarch64).*x86_64_v3\.AppImage$"]
+    regular = [r"^(?!.*aarch64)(?!.*v3).*linux.*x86_64\.AppImage$",
+               r"^(?!.*aarch64)(?!.*v3).*linux.*x86_64.*\.AppImage$"]
+    patterns = (v3 if CPU_V3 else []) + regular
     # the old GitHub names (taken down) are skipped if an older updater.conf still has them
     split = lambda value: [r.strip() for r in value.split(",") if r.strip() and not r.strip().startswith("citron-neo/")]
     nightly = split(setting("citron_nightly_repos", "Citron-NEO/CI"))
