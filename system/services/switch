@@ -3,12 +3,13 @@
 # Batocera service for the Switch add-on. /usr/share is rebuilt from the system image on every boot, so this
 # links the F1 shortcuts back into place at startup. It only makes symlinks pointing into /userdata; it never
 # copies files into /usr/share and never uses batocera-save-overlay.
-#   start   F1 shortcuts -> /usr/share/applications
-#   stop    removes only the links this service made
+#   start   F1 shortcuts -> /usr/share/applications; joins Joy-Con pairs when that is on in Switch Manager
+#   stop    removes only the links this service made, and stops joining Joy-Cons
 #   status  shows what is linked
 USERDATA="${USERDATA:-/userdata}"
 APPS_USER="$USERDATA/system/.local/share/applications"
 APPS_SYS="${APPS_SYS:-/usr/share/applications}"
+JOYCONS="$USERDATA/system/add-ons/Switch/switch_joycons.py"
 
 ours() { [[ -L "$1" ]] && case "$(readlink "$1")" in "$USERDATA"/system/*) return 0 ;; esac; return 1; }
 
@@ -23,9 +24,11 @@ case "${1:-start}" in
         done
         for l in "$APPS_SYS"/switch-*.desktop; do
             [[ -L "$l" && ! -e "$l" ]] && rm -f "$l"
-        done ;;
+        done
+        [[ -f "$JOYCONS" ]] && USERDATA="$USERDATA" python3 "$JOYCONS" start >/dev/null 2>&1 ;;
     stop)
-        for l in "$APPS_SYS"/switch-*.desktop; do ours "$l" && rm -f "$l"; done ;;
+        for l in "$APPS_SYS"/switch-*.desktop; do ours "$l" && rm -f "$l"; done
+        [[ -f "$JOYCONS" ]] && python3 "$JOYCONS" stop >/dev/null 2>&1 ;;
     status)
         n=0; for l in "$APPS_SYS"/switch-*.desktop; do ours "$l" && n=$((n+1)); done
         printf 'shortcut links: %d\n' "$n" ;;

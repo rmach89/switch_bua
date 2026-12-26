@@ -60,6 +60,14 @@ FIXED = {"show_confirm_exit": False, "check_updates_on_start": False, "start_ful
 # Ryujinx (Emuendo) plays online on the Emuendo server: guest internet on, normal (not LAN) multiplayer
 if os.environ.get("SWITCH_BUILD") == "ryujinx_emuendo":
     FIXED.update({"enable_internet_access": True, "multiplayer_mode": 0})
+else:
+    # local wireless play over the internet, as chosen in Switch Manager > Multiplayer
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+        import switch_multiplayer
+        FIXED.update(switch_multiplayer.ldn_config_values())
+    except Exception as error:  # noqa: BLE001  (never stop a game over it)
+        print(f"[settings] multiplayer choice not read: {error}")
 
 
 def es_settings(game):

@@ -861,6 +861,247 @@ def game_patch_list(patches, tid, name, available):
         show(name, "\n\n".join(text) + "\n\nThe emulators use them from the next start of the game.")
 
 
+# ---------------------------------------------------------------------------- multiplayer
+
+def multiplayer():
+    """Local wireless play over the internet: Ryujinx's LDN, and the yuzu family's rooms."""
+    choices = {"Ryujinx: local wireless over the internet (LDN)": ryujinx_ldn,
+               "Eden rooms: join a public room": eden_rooms}
+    code, choice = yad("--list", "--no-headers", "--width=640", "--height=300", "--separator=", "--column=Choice",
+                       "--text=<b>Multiplayer</b>\n\nPlay a game's local wireless mode with people anywhere. "
+                       "Ryujinx and Eden each have their own,\nand only players of the same emulator meet.",
+                       "--button=Close:1", "--button=Open:0", *choices)
+    if code == 0 and choice in choices:
+        choices[choice]()
+
+
+def ryujinx_ldn():
+    import switch_multiplayer as mp
+    while True:
+        current = mp.ldn_settings()
+        modes = {"": "Ryujinx's own setting", "on": "On", "off": "Off"}
+        combo = "!".join(("^" if key == current["mode"] else "") + label for key, label in modes.items())
+        code, output = yad("--form", "--width=700", "--separator=|", "--item-separator=!",
+                           "--text=<b>Ryujinx: local wireless over the internet</b>\n\nOn: games' local wireless mode "
+                           "finds other Ryujinx players online, on Ryujinx's own server\nor the one you enter. A "
+                           "passphrase keeps you to a group: give your friends the same one.\nApplied each time a "
+                           "game starts. Ryujinx (Emuendo) keeps its own online play.",
+                           "--field=Local wireless online:CB", combo,
+                           "--field=Server (empty: Ryujinx's own)", current["server"],
+                           "--field=Passphrase (empty: everyone)", current["passphrase"],
+                           "--button=Cancel:1", "--button=New passphrase:2", "--button=Save:0")
+        if code not in (0, 2):
+            return
+        fields = (output.split("|") + ["", "", ""])[:3]
+        mode = next((key for key, label in modes.items() if label == fields[0]), "")
+        passphrase = mp.new_passphrase() if code == 2 else fields[2]
+        try:
+            mp.set_ldn(mode, fields[1], passphrase)
+        except switch.AddonError as error:
+            show("Passphrase", str(error))
+            continue
+        if code == 0:
+            show("Ryujinx multiplayer", "Saved. It applies from the next game started in Ryujinx.")
+            return
+
+
+def eden_rooms():
+    import switch_multiplayer as mp
+    builds = mp.room_builds()
+    if not builds:
+        show("Eden rooms", "Rooms need Eden (or Citron Neo, Sudachi, Suyu or Yuzu). Update everything installs Eden.")
+        return
+    build = builds[0]
+    if len(builds) > 1:
+        rows = [value for b in builds for value in (switch.BUILDS[b], b)]
+        code, chosen = yad("--list", "--width=520", "--height=340", "--separator=", "--print-column=2",
+                           "--hide-column=2", "--column=Emulator", "--column=Id", "--no-markup",
+                           "--text=Which emulator joins the room? Everyone in a room plays the same game, "
+                           "usually with the same emulator.", "--button=Cancel:1", "--button=OK:0", *rows)
+        if code != 0 or not chosen.strip():
+            return
+        build = chosen.strip().splitlines()[0]
+    place = None
+    while True:
+        found = working("Reading the public lobby", lambda window: mp.rooms())
+        if found is None:
+            return
+        if not found:
+            show("Eden rooms", "The public lobby has no rooms right now.")
+            return
+        rows = []
+        for number, room in enumerate(found):
+            rows += [f"{room['players']}/{room['max']}" if room["max"] else str(room["players"]),
+                     room["game"] or "any game", room["name"], "yes" if room["password"] else "", str(number)]
+        code, chosen, place = yad_staying(
+            ["--list", "--width=900", "--height=540", "--separator=", "--print-column=5", "--hide-column=5",
+             "--column=Players", "--column=Game", "--column=Room", "--column=Password", "--column=Id",
+             "--no-markup", f"--text=Public rooms for {switch.BUILDS[build]}. Pick one to join.",
+             "--button=Refresh:2", "--button=Close:1", "--button=Join:0", *rows], place)
+        if code == 2:
+            continue
+        if code != 0 or not chosen.strip():
+            return
+        room = found[int(chosen.strip().splitlines()[0])]
+        break
+    code, name = yad("--entry", "--width=560", f"--entry-text={mp.nickname(build)}",
+                     "--text=Your name in the room:", "--button=Cancel:1", "--button=OK:0")
+    name = name.strip()
+    if code != 0 or not name:
+        return
+    mp.prepare_join(build, room["address"], room["port"], name)
+    subprocess.Popen(["bash", str(switch.HOME / "switch-open.sh"), mp.open_target(build)],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    show("Joining " + room["name"],
+         f"{switch.BUILDS[build]} opens. In it, choose Multiplayer > Direct Connect: the room is filled in, so "
+         "press Connect" + (" and type the room's password" if room["password"] else "") + ".\n\nThen start "
+         f"{room['game'] or 'the game'} from {switch.BUILDS[build]}'s own game list (not from EmulationStation), "
+         "so you stay in the room, and use the game's local wireless mode.")
+
+
+# ---------------------------------------------------------------------------- save backup
+
+FAMILY_NAMES = {"yuzu": "Eden-type", "ryujinx": "Ryujinx"}
+
+
+def save_backup():
+    choices = {"Back up saves": back_up_saves, "Restore a backup": restore_backup,
+               "Copy a save between Eden and Ryujinx": copy_save}
+    code, choice = yad("--list", "--no-headers", "--width=640", "--height=320", "--separator=", "--column=Choice",
+                       "--text=<b>Save backup</b>\n\nBackups are zips in /userdata/saves/switch/backups.",
+                       "--button=Close:1", "--button=Open:0", *choices)
+    if code == 0 and choice in choices:
+        choices[choice]()
+
+
+def back_up_saves():
+    import switch_saves
+    saves = switch_saves.find_saves()
+    if not saves:
+        show("Save backup", "No game saves found yet.")
+        return
+    names = switch_saves.game_names()
+    rows = [(f"{names.get(s['tid']) or 'Game ' + s['tid']}: {FAMILY_NAMES[s['family']]} "
+             f"({max(s['size'] // 1024, 1)} KB)", str(number)) for number, s in enumerate(saves)]
+    rows.sort(key=lambda row: row[0].lower())
+    chosen = pick_games("Choose the saves to back up:", rows, True)
+    if not chosen:
+        return
+    made = working("Backing up saves", lambda window: [switch_saves.backup(saves[int(n)], names) for n in chosen])
+    if made:
+        show("Save backup", f"{len(made)} backup(s) made in /userdata/saves/switch/backups.")
+
+
+def restore_backup():
+    import switch_saves
+    found = switch_saves.backups()
+    if not found:
+        show("Restore a backup", "There are no backups yet.")
+        return
+    rows = [value for number, b in enumerate(found)
+            for value in (b.get("date", ""), b.get("name") or "Game " + b["tid"], FAMILY_NAMES.get(b["family"], ""),
+                          b.get("note", ""), str(number))]
+    code, chosen = yad("--list", "--width=860", "--height=520", "--separator=", "--print-column=5",
+                       "--hide-column=5", "--column=Date", "--column=Game", "--column=Emulator", "--column=Note",
+                       "--column=Id", "--no-markup", "--text=Choose the backup to put back:",
+                       "--button=Cancel:1", "--button=Restore:0", *rows)
+    if code != 0 or not chosen.strip():
+        return
+    item = found[int(chosen.strip().splitlines()[0])]
+    if not ask("Restore this backup?", f"{item.get('name') or item['tid']} ({FAMILY_NAMES.get(item['family'])}), "
+               f"{item.get('date')}.\n\nThe save there now is backed up first.", "Restore"):
+        return
+    try:
+        before = switch_saves.restore(item["path"])
+    except (switch.AddonError, OSError) as error:
+        show("Restore a backup", str(error))
+        return
+    show("Restore a backup", "Restored." + (f"\n\nThe save that was there is backed up as {before.name}."
+                                            if before else ""))
+
+
+def copy_save():
+    import switch_saves
+    saves = switch_saves.find_saves()
+    names = switch_saves.game_names()
+    games = {}
+    for save in saves:
+        games.setdefault(save["tid"], set()).add(save["family"])
+    if not games:
+        show("Copy a save", "No game saves found yet.")
+        return
+    rows = [value for tid in sorted(games, key=lambda t: (names.get(t) or t).lower())
+            for value in (names.get(tid) or "Game " + tid, ", ".join(FAMILY_NAMES[f] for f in sorted(games[tid])), tid)]
+    code, chosen = yad("--list", "--width=820", "--height=520", "--separator=", "--print-column=3",
+                       "--hide-column=3", "--column=Game", "--column=Saves in", "--column=Id", "--no-markup",
+                       "--text=Choose a game, then where its save goes. The game has to have been started once in "
+                       "the emulator\nit goes to. What is there is backed up first.",
+                       "--button=Cancel:1", "--button=To Ryujinx:2", "--button=To Eden-type:0", *rows)
+    if code not in (0, 2) or not chosen.strip():
+        return
+    tid = chosen.strip().splitlines()[0]
+    to = "ryujinx" if code == 2 else "yuzu"
+    try:
+        before = switch_saves.copy_save(tid, to)
+    except (switch.AddonError, OSError) as error:
+        show("Copy a save", str(error))
+        return
+    show("Copy a save", f"Copied to {FAMILY_NAMES[to]}. The save that was there is backed up as {before.name}.")
+
+
+# ----------------------------------------------------------------- other add-ons, Joy-Cons
+
+def move_over():
+    """Saves, mods, installed updates and DLC, and settings from other Switch add-ons."""
+    import switch_migrate
+    found = working("Looking for other Switch add-ons", lambda window: switch_migrate.find())
+    if found is None:
+        return
+    if not found:
+        show("Move over from other add-ons", "Nothing from other Switch add-ons was found.")
+        return
+    rows = [value for number, item in enumerate(found)
+            for value in ("FALSE" if item["done"] else "TRUE", item["label"],
+                          f"{item['size'] / 1048576:.0f} MB" if item["size"] >= 1048576 else "",
+                          f"copied {item['done']}" if item["done"] else "", str(number))]
+    code, chosen = yad("--list", "--checklist", "--width=900", "--height=480", "--separator=", "--print-column=5",
+                       "--hide-column=5", "--column=:CHK", "--column=What", "--column=Size", "--column=Before",
+                       "--column=Id", "--no-markup",
+                       "--text=<b>Move over from other add-ons</b>\n\nFound from other Switch add-ons. Ticked ones "
+                       "are copied into this add-on's folders: the other add-on's\nfolders stay as they are, and "
+                       "nothing here is replaced.", "--button=Cancel:1", "--button=Copy:0", *rows)
+    if code != 0:
+        return
+    items = [found[int(n)] for n in chosen.splitlines() if n.strip()]
+    if not items:
+        return
+    lines = working("Copying from other add-ons", lambda window: switch_migrate.copy(items, window))
+    if lines is not None:
+        show("Move over from other add-ons", "\n".join(lines))
+
+
+def joycons():
+    import switch_joycons
+    info = switch_joycons.status()
+    connected = "\n".join(f"   {name}" for name in info["controllers"]) or "   none"
+    state = "On" if info["enabled"] else "Off"
+    code, _ = yad("--width=700", "--button=Close:1", f"--button={'Turn off' if info['enabled'] else 'Turn on'}:0",
+                  f"--text=<b>Joy-Cons</b>  ({state})\n\nJoins a left and a right Joy-Con into one controller, which "
+                  "EmulationStation and the emulators\nsee as Nintendo Switch Combined Joy-Cons. Connect both "
+                  "(Controller settings > Pair a Bluetooth\ncontroller); they are joined within a few seconds and "
+                  "both show player 1's light.\n\nSwitch controllers connected:\n" + html.escape(connected))
+    if code != 0:
+        return
+    if info["enabled"]:
+        switch.set_conf("joycons", "off")
+        switch_joycons.stop()
+        show("Joy-Cons", "Turned off: each Joy-Con is its own controller again.")
+    else:
+        switch.set_conf("joycons", "on")
+        switch_joycons.start()
+        show("Joy-Cons", "Turned on. It starts with Batocera from now on.")
+
+
 OPTIONAL_NOTES = {
     "citron_neo": "no longer developed since its shutdown; the last build",
     "sudachi": "needs an x86-64-v3 (AVX2) CPU; no longer developed",
@@ -1130,7 +1371,11 @@ ACTIONS = {
     "Update everything": update,
     "Optional emulators (Citron, Sudachi, Suyu, Yuzu)": optional_emulators,
     "Online play (Emuendo)": online_play,
+    "Multiplayer": multiplayer,
     "Game patches": game_patches,
+    "Save backup": save_backup,
+    "Joy-Cons": joycons,
+    "Move over from other add-ons": move_over,
     "Theme artwork": theme_art,
     "Check this computer": check,
     "Show the last game log": show_log,

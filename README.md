@@ -138,6 +138,12 @@ cancels, X closes, Y does the window's extra button.
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
 - **Optional emulators**: download or remove Citron Neo, Sudachi, Suyu, Yuzu and Yuzu Early Access.
 - **Online play (Emuendo)**: see below.
+- **Multiplayer**: a game's local wireless mode with people anywhere.
+  - **Ryujinx (LDN)**: on, off, or left to Ryujinx's own setting, with an optional server and passphrase (give
+    friends the same passphrase to play only with them). Applied each time a game starts in Ryujinx.
+  - **Eden rooms**: lists the public lobby's rooms (players, game, password). Picking one fills it into the
+    emulator's *Multiplayer > Direct Connect* and opens its window with your games listed; connect there, then
+    start the game from that window so you stay in the room.
 - **Game patches**: 60 FPS, resolution, ultrawide and graphics patches for your games, with a controller. It lists
   the games on this computer that have patches (or **All games**); tick a game's patches to add them and untick to
   remove them. Patches are downloaded when you pick them, straight from the community collections:
@@ -146,6 +152,16 @@ cancels, X closes, Y does the window's extra button.
   [theboy181](https://github.com/theboy181/switch-ptchtxt-mods), [Wollnashorn](https://github.com/Wollnashorn/switch-mods)
   and the [yuzu mod archive](https://github.com/yuzu-mirror/yuzu-mod-archive). An archive holding several patches
   (60 and 120 FPS, say) lets you pick which. They go into the shared mods folder, so they work in every emulator.
+- **Save backup**: back up games' saves to zips in `/userdata/saves/switch/backups`, put a backup back, or copy a
+  game's save between the Eden-type emulators and Ryujinx (the game has to have been started once in the one it
+  goes to). The save being replaced is always backed up first.
+- **Joy-Cons**: joins a left and a right Joy-Con into one controller, which EmulationStation and the emulators see
+  as *Nintendo Switch Combined Joy-Cons* (the same controller joycond makes, so it is already known). Once on, it
+  starts with Batocera; both Joy-Cons show player 1's light when joined.
+- **Move over from other add-ons**: finds saves, mods, installed updates and DLC, and settings left by other Switch
+  add-ons (Foclabroc's pack, BUA's and SBUA's Switch add-ons, SX Mod Manager) and copies the ones you tick into this
+  add-on's folders. Their folders stay as they are and nothing here is replaced; Ryujinx saves come over only while
+  this add-on's Ryujinx has none, as Ryujinx keeps its own list of them.
 - **Theme artwork**: Batocera's own themes have Switch artwork; themes you added in `/userdata/themes` may not.
   **Add** copies Batocera's Switch logo, console, controller and background into them, sized and named like that
   theme's art for the other Nintendo consoles (Wii U, Wii, GameCube, N64). Themes that already have Switch art are
@@ -156,8 +172,8 @@ cancels, X closes, Y does the window's extra button.
 - **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
   glitches after an emulator update.
 - **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; Switch Apps in EmulationStation; window style.
-- **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves
-  and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
+- **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves,
+  mods, save backups and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
 
 From the command line:
 
