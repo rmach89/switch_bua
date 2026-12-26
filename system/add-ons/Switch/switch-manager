@@ -863,18 +863,6 @@ def game_patch_list(patches, tid, name, available):
 
 # ---------------------------------------------------------------------------- multiplayer
 
-def multiplayer():
-    """Local wireless play over the internet: Ryujinx's LDN, and the yuzu family's rooms."""
-    choices = {"Ryujinx: local wireless over the internet (LDN)": ryujinx_ldn,
-               "Eden rooms: join a public room": eden_rooms}
-    code, choice = yad("--list", "--no-headers", "--width=640", "--height=300", "--separator=", "--column=Choice",
-                       "--text=<b>Multiplayer</b>\n\nPlay a game's local wireless mode with people anywhere. "
-                       "Ryujinx and Eden each have their own,\nand only players of the same emulator meet.",
-                       "--button=Close:1", "--button=Open:0", *choices)
-    if code == 0 and choice in choices:
-        choices[choice]()
-
-
 def ryujinx_ldn():
     import switch_multiplayer as mp
     while True:
@@ -1367,19 +1355,48 @@ SETTINGS = {
     "Window style": window_style,
 }
 
+def submenu(title, text, choices):
+    """A list of choices under one main-menu entry; it comes back after each one until Back."""
+    place = None
+    while True:
+        code, choice, place = yad_staying(["--list", "--no-headers", "--width=640", "--height=360", "--separator=",
+                                           "--column=Choice", f"--text=<b>{html.escape(title)}</b>\n\n{text}",
+                                           "--button=Back:1", "--button=Open:0", *choices], place)
+        choice = choice.strip().splitlines()[0] if choice.strip() else ""
+        if code != 0 or choice not in choices:
+            return
+        choices[choice]()
+
+
+def play_together():
+    submenu("Play together", "Online play, local wireless over the internet, and Joy-Cons.", {
+        "Online play (Emuendo)": online_play,
+        "Ryujinx: local wireless over the internet (LDN)": ryujinx_ldn,
+        "Eden rooms: join a public room": eden_rooms,
+        "Joy-Cons": joycons})
+
+
+def games_menu():
+    submenu("Games", "Patches, saves and shader caches for your games.", {
+        "Game patches": game_patches,
+        "Save backup": save_backup,
+        "Clear shader cache": shader_cache})
+
+
+def tools_menu():
+    submenu("Tools", "Checks, logs, theme artwork, and bringing things over from other add-ons.", {
+        "Check this computer": check,
+        "Show the last game log": show_log,
+        "Theme artwork": theme_art,
+        "Move over from other add-ons": move_over})
+
+
 ACTIONS = {
     "Update everything": update,
     "Optional emulators (Citron, Sudachi, Suyu, Yuzu)": optional_emulators,
-    "Online play (Emuendo)": online_play,
-    "Multiplayer": multiplayer,
-    "Game patches": game_patches,
-    "Save backup": save_backup,
-    "Joy-Cons": joycons,
-    "Move over from other add-ons": move_over,
-    "Theme artwork": theme_art,
-    "Check this computer": check,
-    "Show the last game log": show_log,
-    "Clear shader cache": shader_cache,
+    "Play together": play_together,
+    "Games": games_menu,
+    "Tools": tools_menu,
     "Settings": settings,
     "Uninstall Switch": uninstall,
 }

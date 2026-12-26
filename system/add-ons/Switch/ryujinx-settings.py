@@ -61,7 +61,7 @@ FIXED = {"show_confirm_exit": False, "check_updates_on_start": False, "start_ful
 if os.environ.get("SWITCH_BUILD") == "ryujinx_emuendo":
     FIXED.update({"enable_internet_access": True, "multiplayer_mode": 0})
 else:
-    # local wireless play over the internet, as chosen in Switch Manager > Multiplayer
+    # local wireless play over the internet, as chosen in Switch Manager > Play together
     try:
         sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
         import switch_multiplayer

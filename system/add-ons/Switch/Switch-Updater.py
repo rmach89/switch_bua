@@ -618,7 +618,7 @@ def main():
         kinds = [k.strip().replace("-", "_") for k in only.split(",") if k.strip()]
         online = [k for k in kinds if k in ONLINE_BUILDS]
         if online:
-            log(f"{', '.join(online)}: kept up to date by Switch Manager > Online play")
+            log(f"{', '.join(online)}: kept up to date by Switch Manager > Play together > Online play")
             kinds = [k for k in kinds if k not in ONLINE_BUILDS]
             if not kinds:
                 return 0

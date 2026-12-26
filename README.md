@@ -137,40 +137,43 @@ cancels, X closes, Y does the window's extra button.
 
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
 - **Optional emulators**: download or remove Citron Neo, Sudachi, Suyu, Yuzu and Yuzu Early Access.
-- **Online play (Emuendo)**: see below.
-- **Multiplayer**: a game's local wireless mode with people anywhere.
-  - **Ryujinx (LDN)**: on, off, or left to Ryujinx's own setting, with an optional server and passphrase (give
-    friends the same passphrase to play only with them). Applied each time a game starts in Ryujinx.
-  - **Eden rooms**: lists the public lobby's rooms (players, game, password). Picking one fills it into the
+- **Play together**:
+  - **Online play (Emuendo)**: see below.
+  - **Ryujinx: local wireless over the internet (LDN)**: a game's local wireless mode with Ryujinx players
+    anywhere. On, off, or left to Ryujinx's own setting, with an optional server and passphrase (give friends the
+    same passphrase to play only with them). Applied each time a game starts in Ryujinx.
+  - **Eden rooms**: the same for Eden, through rooms. Lists the public lobby's rooms (players, game, password). Picking one fills it into the
     emulator's *Multiplayer > Direct Connect* and opens its window with your games listed; connect there, then
     start the game from that window so you stay in the room.
-- **Game patches**: 60 FPS, resolution, ultrawide and graphics patches for your games, with a controller. It lists
-  the games on this computer that have patches (or **All games**); tick a game's patches to add them and untick to
-  remove them. Patches are downloaded when you pick them, straight from the community collections:
-  [StevensND](https://github.com/StevensND/switch-port-mods) ([UE4 60 FPS](https://github.com/StevensND/ue4-emuswitch-60fps)),
-  [Kenji-NX](https://github.com/Kenji-NX/switch-pchtxt-mods), [Fl4sh9174](https://github.com/Fl4sh9174/Switch-Ultrawide-Mods),
-  [theboy181](https://github.com/theboy181/switch-ptchtxt-mods), [Wollnashorn](https://github.com/Wollnashorn/switch-mods)
-  and the [yuzu mod archive](https://github.com/yuzu-mirror/yuzu-mod-archive). An archive holding several patches
-  (60 and 120 FPS, say) lets you pick which. They go into the shared mods folder, so they work in every emulator.
-- **Save backup**: back up games' saves to zips in `/userdata/saves/switch/backups`, put a backup back, or copy a
-  game's save between the Eden-type emulators and Ryujinx (the game has to have been started once in the one it
-  goes to). The save being replaced is always backed up first.
-- **Joy-Cons**: joins a left and a right Joy-Con into one controller, which EmulationStation and the emulators see
-  as *Nintendo Switch Combined Joy-Cons* (the same controller joycond makes, so it is already known). Once on, it
-  starts with Batocera; both Joy-Cons show player 1's light when joined.
-- **Move over from other add-ons**: finds saves, mods, installed updates and DLC, and settings left by other Switch
-  add-ons (Foclabroc's pack, BUA's and SBUA's Switch add-ons, SX Mod Manager) and copies the ones you tick into this
-  add-on's folders. Their folders stay as they are and nothing here is replaced; Ryujinx saves come over only while
-  this add-on's Ryujinx has none, as Ryujinx keeps its own list of them.
-- **Theme artwork**: Batocera's own themes have Switch artwork; themes you added in `/userdata/themes` may not.
-  **Add** copies Batocera's Switch logo, console, controller and background into them, sized and named like that
-  theme's art for the other Nintendo consoles (Wii U, Wii, GameCube, N64). Themes that already have Switch art are
-  left alone; **Remove** takes out what it added. Uninstalling does that too.
-- **Check this computer**: CPU, graphics, memory, Batocera's launcher, installed emulators, the Switch system,
-  games, saves, shortcuts and the boot service.
-- **Show the last game log**.
-- **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
-  glitches after an emulator update.
+  - **Joy-Cons**: joins a left and a right Joy-Con into one controller, which EmulationStation and the emulators see
+    as *Nintendo Switch Combined Joy-Cons* (the same controller joycond makes, so it is already known). Once on, it
+    starts with Batocera; both Joy-Cons show player 1's light when joined.
+- **Games**:
+  - **Game patches**: 60 FPS, resolution, ultrawide and graphics patches for your games, with a controller. It lists
+    the games on this computer that have patches (or **All games**); tick a game's patches to add them and untick to
+    remove them. Patches are downloaded when you pick them, straight from the community collections:
+    [StevensND](https://github.com/StevensND/switch-port-mods) ([UE4 60 FPS](https://github.com/StevensND/ue4-emuswitch-60fps)),
+    [Kenji-NX](https://github.com/Kenji-NX/switch-pchtxt-mods), [Fl4sh9174](https://github.com/Fl4sh9174/Switch-Ultrawide-Mods),
+    [theboy181](https://github.com/theboy181/switch-ptchtxt-mods), [Wollnashorn](https://github.com/Wollnashorn/switch-mods)
+    and the [yuzu mod archive](https://github.com/yuzu-mirror/yuzu-mod-archive). An archive holding several patches
+    (60 and 120 FPS, say) lets you pick which. They go into the shared mods folder, so they work in every emulator.
+  - **Save backup**: back up games' saves to zips in `/userdata/saves/switch/backups`, put a backup back, or copy a
+    game's save between the Eden-type emulators and Ryujinx (the game has to have been started once in the one it
+    goes to). The save being replaced is always backed up first.
+  - **Clear shader cache**: per game and emulator, and optionally the graphics driver's. Use it when a game shows
+    glitches after an emulator update.
+- **Tools**:
+  - **Check this computer**: CPU, graphics, memory, Batocera's launcher, installed emulators, the Switch system,
+    games, saves, shortcuts and the boot service.
+  - **Show the last game log**.
+  - **Theme artwork**: Batocera's own themes have Switch artwork; themes you added in `/userdata/themes` may not.
+    **Add** copies Batocera's Switch logo, console, controller and background into them, sized and named like that
+    theme's art for the other Nintendo consoles (Wii U, Wii, GameCube, N64). Themes that already have Switch art are
+    left alone; **Remove** takes out what it added. Uninstalling does that too.
+  - **Move over from other add-ons**: finds saves, mods, installed updates and DLC, and settings left by other Switch
+    add-ons (Foclabroc's pack, BUA's and SBUA's Switch add-ons, SX Mod Manager) and copies the ones you tick into this
+    add-on's folders. Their folders stay as they are and nothing here is replaced; Ryujinx saves come over only while
+    this add-on's Ryujinx has none, as Ryujinx keeps its own list of them.
 - **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; Switch Apps in EmulationStation; window style.
 - **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves,
   mods, save backups and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
@@ -192,7 +195,7 @@ bash /userdata/system/add-ons/Switch/Uninstall-Switch.sh [--keep-emulators] [--r
 [Emuendo](https://emuendo.duckdns.org/setup) is a private online server for Mario Kart 8 Deluxe, Super Smash Bros.
 Ultimate and Splatoon 2 through Ryujinx, created and hosted by **Klova5** for friends and family. It works by invite.
 
-**Switch Manager > Online play (Emuendo)** runs Emuendo's own setup, downloaded from the Emuendo server each time so
+**Switch Manager > Play together > Online play (Emuendo)** runs Emuendo's own setup, downloaded from the Emuendo server each time so
 it is always the host's current one. It runs in Switch Manager's own windows, no terminal: its steps on the
 progress bar, its questions as buttons, lists and text boxes. Choose *On this screen* (the invite code, name and
 email need a keyboard) or *From my phone* (it shows an address to open on a phone or PC on the same network, and

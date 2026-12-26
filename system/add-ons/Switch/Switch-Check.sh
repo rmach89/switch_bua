@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Switch for Batocera: checks this computer and the install. Switch Manager > Check this computer runs it; it
+# Switch for Batocera: checks this computer and the install. Switch Manager > Tools > Check this computer runs it; it
 # also runs at the end of an install. Nothing is changed.  Exit code 0: no problems, 1: problems found.
 set -u
 USERDATA="${USERDATA:-/userdata}"
