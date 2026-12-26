@@ -13,9 +13,11 @@ auto_update=0
 
 # Sources, if a project moves. Several GitHub repos: comma separated, tried in order.
 #ryujinx_repos=ADEMOLA200/Ryujinx-Canary-Builds
-#citron_nightly_repos=citron-neo/CI
-#citron_repos=citron-neo/emulator
-#kenji_repos=Kenji-NX/Releases
+#citron_api=https://git.mythrax-rs.org/api/v1
+#citron_nightly_repos=Citron-NEO/CI
+#citron_repos=Citron-NEO/emulator
+#kenji_api=https://git.ryujinx.app/api/v1
+#kenji_repos=projects/Kenji-NX
 #sudachi_repo=TechDevangelist/Sudachi-AppImage
 #suyu_repo=suyu-emu/suyu-main
 #nxemu_page=https://www.nxemu.com/downloads.html

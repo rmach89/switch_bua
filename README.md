@@ -52,8 +52,8 @@ add-on's names.
 |---|---|---|
 | **Eden** | Stable (`eden`), PGO (`eden_pgo`), Nightly (`eden_nightly`) | [stable.eden-emu.dev](https://stable.eden-emu.dev) / [nightly.eden-emu.dev](https://nightly.eden-emu.dev), else [git.eden-emu.dev](https://git.eden-emu.dev/eden-emu/eden). The Steam Deck, ROG Ally, x86-64-v3 or older-CPU build is picked for the computer. |
 | **Ryujinx** | `ryujinx` | Canary: [ADEMOLA200/Ryujinx-Canary-Builds](https://github.com/ADEMOLA200/Ryujinx-Canary-Builds/releases), else [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary). Stable: [git.ryujinx.app/ryubing/ryujinx](https://git.ryujinx.app/ryubing/ryujinx). |
-| **Citron Neo** | `citron_neo` | Nightly: [citron-neo/CI](https://github.com/citron-neo/CI/releases). Stable: [citron-neo/emulator](https://github.com/citron-neo/emulator/releases). The x86_64_v3 build when the CPU supports it. |
-| **Kenji-NX** | `kenji_nx` | [Kenji-NX/Releases](https://github.com/Kenji-NX/Releases/releases) |
+| **Citron Neo** | `citron_neo` | Its own server, [git.mythrax-rs.org/Citron-NEO](https://git.mythrax-rs.org/Citron-NEO/emulator/releases) (its GitHub was taken down in November 2026). Nightly: `Citron-NEO/CI`. Stable: `Citron-NEO/emulator`. The x86-64-v3 build on CPUs that support it. |
+| **Kenji-NX** | `kenji_nx` | [git.ryujinx.app/projects/Kenji-NX](https://git.ryujinx.app/projects/Kenji-NX/releases) |
 | **NxEmu** | `nxemu` | [nxemu.com](https://www.nxemu.com/downloads.html): the stable release, or the development build |
 
 **Optional**, from **Switch Manager > Optional emulators**. These are no longer developed:

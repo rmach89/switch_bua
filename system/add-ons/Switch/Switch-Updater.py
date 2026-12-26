@@ -147,9 +147,40 @@ def request(url, accept=None):
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20 if AUTO_MODE else 120)
 
 
+# Some self-hosted servers (Citron Neo's, behind Cloudflare) turn away Python's own HTTP client; curl gets through.
+CURL_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+
+
+def curl(url, dest=None, accept=None):
+    """Fetches with curl: the text, or into dest. Raises OSError when curl is missing or fails."""
+    program = shutil.which("curl")
+    if not program:
+        raise OSError("curl is not installed")
+    command = [program, "-fsSL", "--retry", "2", "-A", CURL_AGENT, "--max-time", "60" if dest is None else "3600"]
+    if accept:
+        command += ["-H", f"Accept: {accept}"]
+    command += (["-o", str(dest)] if dest is not None else []) + [url]
+    done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    if done.returncode != 0:
+        raise OSError(f"curl: {done.stderr.decode('utf-8', 'replace').strip() or 'exit ' + str(done.returncode)}")
+    return done.stdout.decode("utf-8", errors="replace")
+
+
 def get_text(url, accept=None):
-    with request(url, accept) as r:
-        return r.read().decode("utf-8", errors="replace")
+    try:
+        with request(url, accept) as r:
+            return r.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        if e.code not in (403, 429, 503):
+            raise
+        return curl(url, accept=accept)
+    except (urllib.error.URLError, OSError) as e:
+        if "api.github.com" in url:
+            raise
+        try:
+            return curl(url, accept=accept)
+        except OSError:
+            raise e from None
 
 
 def get_json(url, accept="application/json"):
@@ -209,7 +240,10 @@ def forgejo_release(api, repo, patterns):
         for pattern in patterns:
             for a in rel.get("assets", []):
                 if re.search(pattern, a.get("name", ""), re.I):
-                    return Release(rel.get("tag_name") or "?", a.get("browser_download_url"), a.get("name"),
+                    tag = rel.get("tag_name") or "?"
+                    if re.search(r"(?i)nightly|latest|continuous", tag):
+                        tag = f"{tag}@{(a.get('created_at') or rel.get('published_at') or '')[:19]}"  # rolling tag
+                    return Release(tag, a.get("browser_download_url"), a.get("name"),
                                    a.get("size"), source=f"{api.split('/api')[0]}/{repo}")
     raise LookupError(f"no release with a Linux build on {api.split('/api')[0]}/{repo}")
 
@@ -259,20 +293,38 @@ def ryujinx():
                                patterns)
 
 
+def forgejo_first(api, repos, patterns):
+    """forgejo_release over several repos on one server, in order."""
+    errors = []
+    for repo in repos:
+        try:
+            return forgejo_release(api, repo, patterns)
+        except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
+            errors.append(f"{repo}: {getattr(e, 'reason', e)}")
+    raise LookupError("; ".join(errors) or "no repository to look in")
+
+
 def citron():
+    """Citron Neo from its own server (git.mythrax-rs.org; its GitHub was taken down in November 2026):
+    nightly builds in Citron-NEO/CI, dated releases in Citron-NEO/emulator."""
     patterns = ([r"linux-x86_64_v3\.AppImage$"] if CPU_V3 else []) + [r"linux-x86_64\.AppImage$",
                                                                       r"linux.*x86_64.*\.AppImage$"]
-    nightly = setting("citron_nightly_repos", "citron-neo/CI").split(",")
-    stable = setting("citron_repos", "citron-neo/emulator").split(",")
+    # the old GitHub names (taken down) are skipped if an older updater.conf still has them
+    split = lambda value: [r.strip() for r in value.split(",") if r.strip() and not r.strip().startswith("citron-neo/")]
+    nightly = split(setting("citron_nightly_repos", "Citron-NEO/CI"))
+    stable = split(setting("citron_repos", "Citron-NEO/emulator"))
+    nightly, stable = nightly or ["Citron-NEO/CI"], stable or ["Citron-NEO/emulator"]
     repos = (stable + nightly) if channel("citron", "nightly") == "stable" else (nightly + stable)
-    return github_release([r.strip() for r in repos if r.strip()], patterns)
+    return forgejo_first(setting("citron_api", "https://git.mythrax-rs.org/api/v1"), repos, patterns)
 
 
 def kenji():
-    repos = setting("kenji_repos", "Kenji-NX/Releases").split(",")
-    return github_release([r.strip() for r in repos if r.strip()],
-                          [r"linux.*(x64|x86_64).*\.AppImage$", r"\.AppImage$",
-                           r"linux.*(x64|x86_64).*\.tar\.gz$"])
+    """Kenji-NX from git.ryujinx.app (projects/Kenji-NX; its GitHub is gone)."""
+    repos = [r.strip() for r in setting("kenji_repos", "projects/Kenji-NX").split(",")
+             if r.strip() and r.strip() != "Kenji-NX/Releases"] or ["projects/Kenji-NX"]
+    return forgejo_first(setting("kenji_api", "https://git.ryujinx.app/api/v1"), repos,
+                         [r"linux_x64\.AppImage$", r"linux.*(x64|x86_64).*\.AppImage$",
+                          r"linux_x64\.tar\.gz$", r"linux.*(x64|x86_64).*\.tar\.gz$"])
 
 
 def nxemu():
@@ -396,6 +448,35 @@ def download(release, staging):
             if h.hexdigest() != release.sha256.lower():
                 raise RuntimeError("SHA-256 mismatch: download corrupted or tampered with")
             log("  SHA-256 checked")
+        if not kind_of(tmp):
+            raise RuntimeError("the download is not an AppImage or an archive (an error page?)")
+        return tmp, total, h.hexdigest()
+    except urllib.error.HTTPError as e:
+        tmp.unlink(missing_ok=True)
+        if e.code not in (403, 429, 503) or not shutil.which("curl"):
+            raise
+        return download_with_curl(release, tmp)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def download_with_curl(release, tmp):
+    """The same download through curl, for servers that turn Python away."""
+    log("  the server turned the updater away; trying with curl ...")
+    try:
+        curl(release.url, tmp, "application/octet-stream")
+        total = tmp.stat().st_size
+        h = hashlib.sha256()
+        with open(tmp, "rb") as file:
+            for chunk in iter(lambda: file.read(1 << 20), b""):
+                h.update(chunk)
+        if release.size and total != release.size:
+            raise RuntimeError(f"size mismatch: got {total}, expected {release.size}")
+        if total < MIN_BYTES:
+            raise RuntimeError(f"download too small to be an emulator ({total:,} bytes; an error page?)")
+        if release.sha256 and h.hexdigest() != release.sha256.lower():
+            raise RuntimeError("SHA-256 mismatch: download corrupted or tampered with")
         if not kind_of(tmp):
             raise RuntimeError("the download is not an AppImage or an archive (an error page?)")
         return tmp, total, h.hexdigest()
