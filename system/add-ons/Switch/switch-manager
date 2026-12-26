@@ -603,7 +603,7 @@ def update():
             lines = run_update(token.strip(), remember.strip("\t") == "TRUE")
     summary = lines[lines.index("@@summary@@") + 1:] if "@@summary@@" in lines else lines[-20:]
     text = "\n".join(line for line in summary if not line.startswith("@@")).strip()
-    yad("--text-info", "--wrap", "--width=760", "--height=360", "--button=Close:0",
+    yad("--text-info", "--wrap", "--width=760", "--height=400", "--button=Close:0",
         "--text=<b>Update finished</b>", text=text or "The update gave no summary. See update.log.")
     if any(line.startswith("Add-on: updated") for line in summary):
         # the update replaced this window's own files
@@ -759,7 +759,110 @@ def shader_cache():
         show("Shader caches deleted", f"{freed / 1048576:.0f} MB freed. The caches are rebuilt as you play.")
 
 
+# ------------------------------------------------------------------------- game patches
+
+def load_patches_module():
+    import switch_patches
+    return switch_patches
+
+
+def game_patches():
+    """60 FPS, resolution, ultrawide and graphics patches from the community collections, for every emulator."""
+    patches = load_patches_module()
+    found = working("Finding game patches", lambda window: patches.load_index(report=window))
+    if found is None:
+        return
+    index, names, problems = found
+    if not index:
+        show("Game patches", "No patches could be read.\n\n" + "\n".join(problems[:6]))
+        return
+    every = False
+    place = None
+    while True:
+        mine = patches.local_games()
+        installed = patches.read_installed()
+        shown = [tid for tid in index if every or tid in mine]
+        if not shown and not every:
+            every = True
+            continue
+        shown.sort(key=lambda tid: (names.get(tid) or tid).lower())
+        rows = []
+        for tid in shown:
+            have = sum(patches.is_installed(p, installed) for p in index[tid])
+            rows += [names.get(tid) or f"Game {tid}", f"{have} of {len(index[tid])}" if have else str(len(index[tid])),
+                     tid]
+        which = "every game that has patches" if every else "your games that have patches"
+        note = ("\n\nSome collections could not be read: " + "; ".join(problems[:3])) if problems else ""
+        code, chosen, place = yad_staying(
+            ["--list", "--width=760", "--height=520", "--separator=", "--print-column=3", "--hide-column=3",
+             "--column=Game", "--column=Patches", "--column=Id", "--no-markup",
+             f"--text=Game patches: {which}. Choose a game to add or remove its patches.{note}",
+             f"--button={'Your games' if every else 'All games'}:2", "--button=Close:1", "--button=Open:0", *rows],
+            place)
+        if code == 2:
+            every = not every
+            continue
+        tid = chosen.strip().splitlines()[0] if code == 0 and chosen.strip() else ""
+        if not tid:
+            return
+        game_patch_list(patches, tid, names.get(tid) or f"Game {tid}", index[tid])
+
+
+def game_patch_list(patches, tid, name, available):
+    installed = patches.read_installed()
+    rows = [value for patch in available
+            for value in ("TRUE" if patches.is_installed(patch, installed) else "FALSE", patch["name"],
+                          patch["source"], patch["id"])]
+    code, chosen = yad("--list", "--checklist", "--width=820", "--height=520", "--separator=", "--print-column=4",
+                       "--hide-column=4", "--column=:CHK", "--column=Patch", "--column=From", "--column=Id",
+                       "--no-markup",
+                       f"--text={name}\n\nTick the patches you want: ticked ones are downloaded, unticked ones removed. "
+                       "Pick one of a kind\n(one frame rate, one resolution), made for your game's version when the "
+                       "name shows one.\nThey work in every emulator.",
+                       "--button=Cancel:1", "--button=Apply:0", *rows)
+    if code != 0:
+        return
+    wanted = {line.strip() for line in chosen.splitlines() if line.strip()}
+    have = {patch["id"] for patch in available if patches.is_installed(patch, installed)}
+    by_id = {patch["id"]: patch for patch in available}
+    for patch_id in sorted(have - wanted):
+        patches.remove(patch_id)
+    added, failed = [], []
+    for patch_id in [p["id"] for p in available if p["id"] in wanted - have]:
+        patch = by_id[patch_id]
+        with tempfile.TemporaryDirectory(prefix="switch-patch-") as work:
+            if patch["kind"] == "files":
+                result = working(f"Installing {patch['name']}", lambda window: patches.install(patch, report=window))
+            else:
+                parts = working(f"Downloading {patch['name']}",
+                                lambda window: patches.unpack_patch(patch, switch.Path(work), window))
+                if parts is None:
+                    failed.append(patch["name"])
+                    continue
+                chosen_parts = None
+                if len(parts) > 1:
+                    chosen_parts = [line.strip() for line in pick_games(
+                        f"{patch['name']} holds several patches. Tick the ones you want (one of a kind):",
+                        [(part, part) for part, _ in parts], False)]
+                    if not chosen_parts:
+                        continue
+                result = working(f"Installing {patch['name']}",
+                                 lambda window: patches.install(patch, chosen_parts, parts, window))
+        (added if result else failed).append(patch["name"])
+    removed = len(have - wanted)
+    text = []
+    if added:
+        text.append("Installed:\n" + "\n".join(added))
+    if removed:
+        text.append(f"Removed: {removed}")
+    if failed:
+        text.append("Not installed:\n" + "\n".join(failed))
+    if text:
+        show(name, "\n\n".join(text) + "\n\nThe emulators use them from the next start of the game.")
+
+
 OPTIONAL_NOTES = {
+    "citron_neo": "no longer developed since its shutdown; the last build",
     "sudachi": "needs an x86-64-v3 (AVX2) CPU; no longer developed",
     "suyu": "v0.1.4; no longer developed",
     "yuzu": "final release; Eden continues it",
@@ -793,7 +896,7 @@ def run_updater(heading, arguments):
 
 
 def optional_emulators():
-    """Download or remove Sudachi, Suyu, Yuzu and Yuzu Early Access."""
+    """Download or remove Citron Neo, Sudachi, Suyu, Yuzu and Yuzu Early Access."""
     installed = set(switch.installed_builds())
     rows = [value for build in switch.OPTIONAL
             for value in ("TRUE" if build in installed else "FALSE", switch.BUILDS[build], OPTIONAL_NOTES[build], build)]
@@ -1025,8 +1128,9 @@ SETTINGS = {
 
 ACTIONS = {
     "Update everything": update,
-    "Optional emulators (Sudachi, Suyu, Yuzu)": optional_emulators,
+    "Optional emulators (Citron, Sudachi, Suyu, Yuzu)": optional_emulators,
     "Online play (Emuendo)": online_play,
+    "Game patches": game_patches,
     "Theme artwork": theme_art,
     "Check this computer": check,
     "Show the last game log": show_log,

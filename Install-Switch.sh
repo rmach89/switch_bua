@@ -6,8 +6,8 @@
 # Run from the package folder (install.sh does this for you):
 #   bash Install-Switch.sh [--no-download] [--only eden,eden_pgo,ryujinx,...]
 #
-# Builds: eden eden_pgo eden_nightly ryujinx citron_neo nxemu
-# Optional (Switch Manager > Optional emulators, or --only): sudachi suyu yuzu yuzu_ea
+# Builds: eden eden_pgo eden_nightly ryujinx nxemu
+# Optional (Switch Manager > Optional emulators, or --only): citron_neo sudachi suyu yuzu yuzu_ea
 #
 # Exit codes: 0 ok, 1 install error, 2 installed but the check found problems.
 set -u

@@ -4,8 +4,8 @@
 """
 Switch emulator updater for Batocera.
 
-Builds: eden, eden_pgo, eden_nightly, ryujinx, citron_neo, nxemu
-Optional (only when asked for): sudachi, suyu, yuzu, yuzu_ea
+Builds: eden, eden_pgo, eden_nightly, ryujinx, nxemu
+Optional (only when asked for): citron_neo, sudachi, suyu, yuzu, yuzu_ea
 
 Each build is kept under a fixed name in the add-on's emulators/ folder (<build>.AppImage, or <build>/ for a
 build that comes as an archive), so nothing else needs changing after an update.
@@ -384,7 +384,7 @@ BUILDS = {
     "yuzu": (yuzu, "7z"),
     "yuzu_ea": (yuzu, "7z"),
 }
-OPTIONAL = {"sudachi", "suyu", "yuzu", "yuzu_ea"}
+OPTIONAL = {"citron_neo", "sudachi", "suyu", "yuzu", "yuzu_ea"}
 # Set up and updated by Emuendo's own setup (Switch Manager > Online play), not here
 ONLINE_BUILDS = {"ryujinx_emuendo"}
 # the program inside an archive, by name

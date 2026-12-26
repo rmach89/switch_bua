@@ -6,7 +6,7 @@
 
 <p align="center">
   Adds a <b>Switch</b> system to Batocera's EmulationStation, running <b>Eden</b> (Stable, PGO and Nightly),
-  <b>Ryujinx</b>, <b>Citron Neo</b> and <b>NxEmu</b>, with <b>Sudachi</b>, <b>Suyu</b> and
+  <b>Ryujinx</b> and <b>NxEmu</b>, with <b>Citron Neo</b>, <b>Sudachi</b>, <b>Suyu</b> and
   <b>Yuzu</b> as optional extras. Games start through Batocera's own launcher, with per-game settings, automatic
   controllers, saves in <code>/userdata/saves</code>, and <b>Switch Manager</b> for updates, settings and
   uninstalling.
@@ -52,13 +52,13 @@ add-on's names.
 |---|---|---|
 | **Eden** | Stable (`eden`), PGO (`eden_pgo`), Nightly (`eden_nightly`) | [stable.eden-emu.dev](https://stable.eden-emu.dev) / [nightly.eden-emu.dev](https://nightly.eden-emu.dev), else [git.eden-emu.dev](https://git.eden-emu.dev/eden-emu/eden). The Steam Deck, ROG Ally, x86-64-v3 or older-CPU build is picked for the computer. |
 | **Ryujinx** | `ryujinx` | Canary: [ADEMOLA200/Ryujinx-Canary-Builds](https://github.com/ADEMOLA200/Ryujinx-Canary-Builds/releases), else [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary). Stable: [git.ryujinx.app/ryubing/ryujinx](https://git.ryujinx.app/ryubing/ryujinx). |
-| **Citron Neo** | `citron_neo` | Downloaded during install: the `-v3` AppImage on Batocera's x86-64-v3 edition, otherwise the `-x86_64` one, checked against the sizes and SHA-256 sums in `citron-neo.json`. Source: [git.mythrax-rs.org/Citron-NEO](https://git.mythrax-rs.org/Citron-NEO/emulator). |
 | **NxEmu** | `nxemu` | [nxemu.com](https://www.nxemu.com/downloads.html): the stable release, or the development build |
 
 **Optional**, from **Switch Manager > Optional emulators**. These are no longer developed:
 
 | Emulator | Builds | Source |
 |---|---|---|
+| **Citron Neo** | `citron_neo` | Its last build, now that it is no longer developed: the `-v3` AppImage on Batocera's x86-64-v3 edition, otherwise the `-x86_64` one, checked against the sizes and SHA-256 sums in `citron-neo.json`. |
 | **Sudachi** | `sudachi` | [TechDevangelist/Sudachi-AppImage](https://github.com/TechDevangelist/Sudachi-AppImage/releases) (needs an x86-64-v3 / AVX2 CPU) |
 | **Suyu** | `suyu` | [suyu-emu/suyu-main](https://github.com/suyu-emu/suyu-main/releases/tag/v0.1.4) (v0.1.4) |
 | **Yuzu** | Mainline (`yuzu`), Early Access (`yuzu_ea`) | `Yuzu_Linux_AiO.7z` on MediaFire (both from one archive; final versions) |
@@ -102,6 +102,11 @@ add-on. If a game doesn't start, EmulationStation shows why, with the log at
 emulators' own save folders become links there, and saves already in an emulator are moved over the first time.
 NxEmu keeps its own.
 
+**Mods** are kept in one folder for every emulator, `/userdata/saves/switch/mods/<TITLE ID>/<mod name>/`
+(with `exefs`, `romfs` or `cheats` inside), so a mod added once works in Eden, Citron Neo, Sudachi, Suyu, Yuzu and
+Ryujinx. The emulators' own mod folders (`load` for the yuzu family, `mods/contents` for Ryujinx) become links there,
+and mods already in an emulator are moved over the first time.
+
 **Artwork:** Batocera's own scraper (*Main menu > Scraper*) handles the Switch system; ScreenScraper gives the most.
 
 ## F1 menu
@@ -131,8 +136,16 @@ turn on **switch** in *Main menu > System settings > Services*.
 cancels, X closes, Y does the window's extra button.
 
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
-- **Optional emulators**: download or remove Sudachi, Suyu, Yuzu and Yuzu Early Access.
+- **Optional emulators**: download or remove Citron Neo, Sudachi, Suyu, Yuzu and Yuzu Early Access.
 - **Online play (Emuendo)**: see below.
+- **Game patches**: 60 FPS, resolution, ultrawide and graphics patches for your games, with a controller. It lists
+  the games on this computer that have patches (or **All games**); tick a game's patches to add them and untick to
+  remove them. Patches are downloaded when you pick them, straight from the community collections:
+  [StevensND](https://github.com/StevensND/switch-port-mods) ([UE4 60 FPS](https://github.com/StevensND/ue4-emuswitch-60fps)),
+  [Kenji-NX](https://github.com/Kenji-NX/switch-pchtxt-mods), [Fl4sh9174](https://github.com/Fl4sh9174/Switch-Ultrawide-Mods),
+  [theboy181](https://github.com/theboy181/switch-ptchtxt-mods), [Wollnashorn](https://github.com/Wollnashorn/switch-mods)
+  and the [yuzu mod archive](https://github.com/yuzu-mirror/yuzu-mod-archive). An archive holding several patches
+  (60 and 120 FPS, say) lets you pick which. They go into the shared mods folder, so they work in every emulator.
 - **Theme artwork**: Batocera's own themes have Switch artwork; themes you added in `/userdata/themes` may not.
   **Add** copies Batocera's Switch logo, console, controller and background into them, sized and named like that
   theme's art for the other Nintendo consoles (Wii U, Wii, GameCube, N64). Themes that already have Switch art are
@@ -185,3 +198,5 @@ Built on [Switch 2 for Batocera](https://github.com/rmach89/Switch-2-for-Batocer
 Manager, controller and settings handling come from it. The emulators belong to their own projects.
 Huge thanks to **Klova5** for Emuendo: the server, its Ryujinx build and its setup are his work, and online play
 here exists because of it. This add-on only runs his setup.
+Game patches reads the mod collections the way [SX Mod Manager](https://github.com/schwatter/sx-mod-manager) by
+**schwatter** does (MIT License), and the patches themselves are the work of their authors.

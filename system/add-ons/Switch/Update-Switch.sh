@@ -111,7 +111,7 @@ main() {
         summary+="Emulators: can't update (Python 3 or the updater is missing)."
     else
         # default emulators not installed yet (one added to the add-on, or one that failed before) are installed
-        # first; optional ones (Sudachi, Suyu, Yuzu) only from Switch Manager > Optional emulators
+        # first; optional ones (Citron Neo, Sudachi, Suyu, Yuzu) only from Switch Manager > Optional emulators
         echo "[Switch Update] Installing any missing emulators..."
         local eout
         eout="$(python3 "$UPDATER" --install-missing 2>&1 | tee -a "$LOG")"

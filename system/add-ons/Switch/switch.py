@@ -10,7 +10,7 @@ switch.py icon <build> [--refresh]  the emulator's own icon (taken from the buil
 switch.py qt-config <build>         a yuzu-family build's qt-config.ini
 switch.py ryujinx-root <build>      a Ryujinx-family build's data folder (Config.json lives there)
 switch.py prepare <build>           copy /userdata/bios/switch in and link the saves (before a start)
-switch.py link-saves [build ...]    keep the emulators' saves in /userdata/saves/switch
+switch.py link-saves [build ...]    keep the emulators' saves and mods in /userdata/saves/switch
 switch.py migrate-conf              turn other Switch add-ons' emulator choices in batocera.conf into ours"""
 
 from __future__ import annotations
@@ -40,6 +40,8 @@ LOGS = Path(os.environ.get("SWITCH_LOG_DIR", USERDATA / "system/logs"))
 BATOCERA_CONF = Path(os.environ.get("BATOCERA_CONF", USERDATA / "system/batocera.conf"))
 ROMS = Path(os.environ.get("SWITCH_ROMS", USERDATA / "roms/switch"))
 SAVES = USERDATA / "saves/switch"
+# every emulator's mods, one folder for all: mods/<title ID>/<mod name>/(exefs|romfs|cheats)
+MODS = SAVES / "mods"
 BIOS = USERDATA / "bios/switch"
 SYSTEM_HOME = USERDATA / "system"
 CONFIG_ROOT = SYSTEM_HOME / ".config"
@@ -54,7 +56,7 @@ BUILDS = {
     "sudachi": "Sudachi", "suyu": "Suyu", "yuzu": "Yuzu", "yuzu_ea": "Yuzu Early Access",
 }
 # Downloaded only when asked for in Switch Manager > Optional emulators
-OPTIONAL = ("sudachi", "suyu", "yuzu", "yuzu_ea")
+OPTIONAL = ("citron_neo", "sudachi", "suyu", "yuzu", "yuzu_ea")
 # EmulationStation's emulators and their cores (the builds); the first core is the emulator's default.
 # Keep in step with es_systems_switch.cfg and switch-launch.py.
 EMULATORS = {
@@ -314,6 +316,51 @@ def merge_into(source, target, kept):
     source.rmdir()
 
 
+def emulator_mods_dir(build):
+    """Where a build looks for mods: the yuzu family's load folder, the Ryujinx family's mods/contents."""
+    family = FAMILY.get(build)
+    if family == "yuzu":
+        return configured_path(build, "load_directory", yuzu_data(build) / "load")
+    if family == "ryujinx":
+        return ryujinx_root(build) / "mods/contents"
+    return None
+
+
+def upper_case_mods():
+    """The yuzu family looks for mods/<TITLE ID> in capitals; Ryujinx makes its folders in small letters. Folders
+    in small letters are merged into the capital one, so every emulator sees every mod."""
+    with contextlib.suppress(OSError):
+        for folder in list(MODS.iterdir()):
+            if (folder.is_dir() and not folder.is_symlink() and re.fullmatch(r"[0-9a-fA-F]{16}", folder.name)
+                    and folder.name != folder.name.upper()):
+                kept = SAVES / f"mods-kept-{time.strftime('%Y%m%d-%H%M%S')}" / folder.name
+                merge_into(folder, MODS / folder.name.upper(), kept)
+
+
+def link_mods(build):
+    """Keeps a build's mods in /userdata/saves/switch/mods, shared by every emulator (they all read
+    <title ID>/<mod name>/exefs|romfs|cheats). Mods already in the emulator are moved over first."""
+    own = emulator_mods_dir(build)
+    if own is None:
+        return f"mods: {BUILDS.get(build, build)} keeps its own"
+    MODS.mkdir(parents=True, exist_ok=True)
+    upper_case_mods()
+    if own.is_symlink():
+        if own.resolve() == MODS.resolve():
+            return f"mods: {MODS}"
+        return f"mods: kept the emulator's own link {own} -> {os.readlink(own)}"
+    if own.is_dir():
+        kept = SAVES / f"mods-kept-{time.strftime('%Y%m%d-%H%M%S')}"
+        merge_into(own, MODS, kept)
+        note = f"mods: moved to {MODS}" + (f" (the emulator's copies of mods already there: {kept})"
+                                           if kept.exists() else "")
+    else:
+        note = f"mods: {MODS}"
+    own.parent.mkdir(parents=True, exist_ok=True)
+    os.symlink(MODS, own)
+    return note
+
+
 def link_saves(build):
     """Keeps a build's saves in /userdata/saves/switch/<yuzu|ryujinx>: the emulator's own save folder becomes a
     link there (the yuzu family shares one folder, the Ryujinx family another, as each shares its save format).
@@ -426,6 +473,10 @@ def prepare(build):
         lines.append(link_saves(build))
     except OSError as error:
         lines.append(f"saves: could not link ({error}); saves stay in the emulator's folder")
+    try:
+        lines.append(link_mods(build))
+    except OSError as error:
+        lines.append(f"mods: could not link ({error}); mods stay in the emulator's folder")
     return lines
 
 
@@ -662,7 +713,7 @@ APP_DESCRIPTIONS = {
     "suyu": "Opens Suyu's window: settings, controllers, updates and DLC.",
     "yuzu": "Opens Yuzu's window. Asks for mainline or Early Access.",
     "home": "Starts the default emulator on its home screen instead of its game list (an Eden build; the default one when it is Eden).",
-    "manager": "Switch Manager: updates, optional emulators, online play, settings and uninstall.",
+    "manager": "Switch Manager: updates, optional emulators, online play, game patches, settings and uninstall.",
 }
 
 
@@ -819,6 +870,8 @@ def main(arguments):
             if build:
                 with contextlib.suppress(OSError):
                     print(link_saves(build))
+                with contextlib.suppress(OSError):
+                    print(link_mods(build))
         return 0
     if command == "icon" and rest:
         found = emulator_icon(normalize(rest[0]), refresh="--refresh" in rest)
