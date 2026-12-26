@@ -46,7 +46,7 @@ if have eden || have eden_pgo || have eden_nightly; then
 fi
 { have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$ICONS/icon-ryujinx.png"   # the add-on's own Ryujinx picture
 have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$ICONS/icon-citron.png"   # the add-on's own Citron Neo picture
-have nxemu      && desktop nxemu "NxEmu" "Open NxEmu" "$DEST/switch-open.sh nxemu" "$(icon nxemu nxemu)"
+have nxemu      && desktop nxemu "NxEmu" "Open NxEmu" "$DEST/switch-open.sh nxemu" "$ICONS/icon-nxemu.png"
 have sudachi    && desktop sudachi "Sudachi" "Open Sudachi" "$DEST/switch-open.sh sudachi" "$ICONS/icon-sudachi.png"
 have suyu       && desktop suyu "Suyu" "Open Suyu" "$DEST/switch-open.sh suyu" "$ICONS/icon-suyu.png"
 if have yuzu || have yuzu_ea; then
