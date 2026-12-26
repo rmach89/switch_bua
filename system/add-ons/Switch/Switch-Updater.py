@@ -340,10 +340,17 @@ def nxemu():
 
 
 def sudachi():
-    if not CPU_V3 and not CONF.get("sudachi_any_cpu"):
-        raise LookupError("Sudachi's builds need an x86-64-v3 CPU (AVX2)")
-    return github_release([setting("sudachi_repo", "TechDevangelist/Sudachi-AppImage")],
-                          [r"anylinux-x86_64_v3\.AppImage$", r"x86_64.*\.AppImage$"])
+    """Like Citron Neo: the x86_64_v3 build on Batocera's x86-64-v3 edition, otherwise the plain x86_64 one."""
+    repo = setting("sudachi_repo", "TechDevangelist/Sudachi-AppImage")
+    if batocera_v3():
+        return github_release([repo], [r"x86_64_v3\.AppImage$", r"(?<!aarch)x86_64\.AppImage$"])
+    try:
+        return github_release([repo], [r"(?<!aarch)x86_64\.AppImage$"])
+    except LookupError:
+        if not CONF.get("sudachi_any_cpu"):
+            raise LookupError("Sudachi has no plain x86_64 build, only one for x86-64-v3 (set sudachi_any_cpu=1 in "
+                              "updater.conf to use it anyway)") from None
+        return github_release([repo], [r"x86_64_v3\.AppImage$"])
 
 
 SUYU_FALLBACK = "https://github.com/suyu-emu/suyu-main/releases/download/v0.1.4/suyu-linux-x86_64.AppImage"

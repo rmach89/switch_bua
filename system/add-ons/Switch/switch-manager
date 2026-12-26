@@ -1104,7 +1104,7 @@ def joycons():
 
 OPTIONAL_NOTES = {
     "citron_neo": "no longer developed since its shutdown; the last build",
-    "sudachi": "needs an x86-64-v3 (AVX2) CPU; no longer developed",
+    "sudachi": "no longer developed",
     "suyu": "v0.1.4; no longer developed",
     "yuzu": "final release; Eden continues it",
     "yuzu_ea": "final Early Access build; comes in the same download as Yuzu",

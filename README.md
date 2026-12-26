@@ -59,7 +59,7 @@ add-on's names.
 | Emulator | Builds | Source |
 |---|---|---|
 | **Citron Neo** | `citron_neo` | Its last build, now that it is no longer developed: the `-v3` AppImage on Batocera's x86-64-v3 edition, otherwise the `-x86_64` one, checked against the sizes and SHA-256 sums in `citron-neo.json`. |
-| **Sudachi** | `sudachi` | [TechDevangelist/Sudachi-AppImage](https://github.com/TechDevangelist/Sudachi-AppImage/releases) (needs an x86-64-v3 / AVX2 CPU) |
+| **Sudachi** | `sudachi` | [TechDevangelist/Sudachi-AppImage](https://github.com/TechDevangelist/Sudachi-AppImage/releases): the `x86_64_v3` AppImage on Batocera's x86-64-v3 edition, otherwise the `x86_64` one. |
 | **Suyu** | `suyu` | [suyu-emu/suyu-main](https://github.com/suyu-emu/suyu-main/releases/tag/v0.1.4) (v0.1.4) |
 | **Yuzu** | Mainline (`yuzu`), Early Access (`yuzu_ea`) | `Yuzu_Linux_AiO.7z` on MediaFire (both from one archive; final versions) |
 
