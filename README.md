@@ -108,8 +108,8 @@ NxEmu keeps its own.
 ## F1 menu
 
 **F1 > Applications** has one shortcut per installed emulator (Eden asks Stable, PGO or Nightly; Yuzu asks mainline
-or Early Access; Ryujinx asks Ryujinx or Ryujinx (Emuendo) once online play is set up) and **Switch Manager**. Each
-shortcut shows the emulator's own icon, taken from its build. Opening an emulator there uses the same folders as your games, for its own
+or Early Access; Ryujinx asks Ryujinx or Ryujinx (Emuendo) once online play is set up) and **Switch Manager**. Eden's
+shortcut has the add-on's palm-tree picture; the others show the emulator's own icon, taken from its build. Opening an emulator there uses the same folders as your games, for its own
 settings or to install updates and DLC.
 
 Batocera rebuilds `/usr/share` at every boot, so a small service, `/userdata/system/services/switch`, links the

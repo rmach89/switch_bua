@@ -37,7 +37,7 @@ have() { [[ -n "$(USERDATA="$USERDATA" SWITCH_ADDON_DIR="$DEST" python3 "$DEST/s
 mkdir -p "$APPS_USER"
 rm -f "$APPS_USER"/switch-*.desktop
 if have eden || have eden_pgo || have eden_nightly; then
-    desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$(icon eden eden eden_pgo eden_nightly)"
+    desktop eden "Eden" "Open Eden (Stable, PGO or Nightly)" "$DEST/switch-open.sh eden" "$ICONS/icon-eden.png"   # the add-on's own Eden picture
 fi
 { have ryujinx || have ryujinx_emuendo; } && desktop ryujinx "Ryujinx" "Open Ryujinx" "$DEST/switch-open.sh ryujinx" "$(icon ryujinx ryujinx ryujinx_emuendo)"
 have citron_neo && desktop citron "Citron Neo" "Open Citron Neo" "$DEST/switch-open.sh citron" "$(icon citron citron_neo)"
