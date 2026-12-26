@@ -30,6 +30,11 @@ import urllib.request
 import zipfile
 
 sys.dont_write_bytecode = True
+# line editing for Emuendo's text prompts (invite code, name, email): Backspace and the arrow keys work
+# whichever erase character the terminal sends
+with contextlib.suppress(ImportError):
+    import readline  # noqa: F401
+    readline.parse_and_bind("set enable-bracketed-paste off")
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import switch  # noqa: E402
 
