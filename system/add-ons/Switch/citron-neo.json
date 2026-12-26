@@ -1,0 +1,16 @@
+{
+  "version": "nightly-9e4430cb6364",
+  "source": "https://git.mythrax-rs.org/Citron-NEO/CI/releases",
+  "builds": {
+    "v3": {
+      "file": "Citron-linux-nightly-9e4430cb6364-v3.AppImage",
+      "size": 67110515,
+      "sha256": "db9f3ab1f771990af731ebca7d86574f92996922e3a43ea23b93690f7bd9e0cc"
+    },
+    "x86_64": {
+      "file": "Citron-linux-nightly-9e4430cb6364-x86_64.AppImage",
+      "size": 66954729,
+      "sha256": "33bd55282bcc6ae16c8a510e6fb05c52cd9149f61d930d786ac0fd1f50ad070f"
+    }
+  }
+}

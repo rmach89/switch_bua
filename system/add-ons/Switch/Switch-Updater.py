@@ -4,7 +4,7 @@
 """
 Switch emulator updater for Batocera.
 
-Builds: eden, eden_pgo, eden_nightly, ryujinx, nxemu
+Builds: eden, eden_pgo, eden_nightly, ryujinx, citron_neo, nxemu
 Optional (only when asked for): sudachi, suyu, yuzu, yuzu_ea
 
 Each build is kept under a fixed name in the add-on's emulators/ folder (<build>.AppImage, or <build>/ for a
@@ -276,6 +276,28 @@ def ryujinx():
                                patterns)
 
 
+def batocera_v3():
+    """True on Batocera's x86-64-v3 edition (its arch file says so). Off Batocera, or when the file is missing,
+    the CPU decides."""
+    for path in ("/usr/share/batocera/batocera.arch", "/usr/share/batocera/batocera.version"):
+        with contextlib.suppress(OSError):
+            text = Path(path).read_text(errors="replace").lower()
+            if path.endswith(".arch") or "v3" in text:
+                return "v3" in text.replace("-", "_")
+    return CPU_V3
+
+
+def citron():
+    """Citron Neo from citron_bundle_url: its own server only lets web browsers download. The v3
+    AppImage on Batocera's x86-64-v3 edition, else the regular x86_64 one. citron-neo.json lists them."""
+    manifest = json.loads((ADDON_DIR / "citron-neo.json").read_text(encoding="utf-8"))
+    kind = "v3" if batocera_v3() and "v3" in manifest["builds"] else "x86_64"
+    build = manifest["builds"][kind]
+    base = setting("citron_bundle_url", "").rstrip("/")
+    return Release(f"{manifest['version']}-{kind}", f"{base}/{build['file']}", build["file"], build.get("size"),
+                   build.get("sha256"), source=f"{base} ({kind} build)")
+
+
 def nxemu():
     """NxEmu from nxemu.com's download page: the stable release, or the development build."""
     page = get_text(setting("nxemu_page", "https://www.nxemu.com/downloads.html"))
@@ -326,6 +348,7 @@ BUILDS = {
     "eden_pgo": (lambda: eden("pgo"), "appimage"),
     "eden_nightly": (lambda: eden("nightly"), "appimage"),
     "ryujinx": (ryujinx, "any"),
+    "citron_neo": (citron, "appimage"),
     "nxemu": (nxemu, "appimage"),
     "sudachi": (sudachi, "appimage"),
     "suyu": (suyu, "appimage"),

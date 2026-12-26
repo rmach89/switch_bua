@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Ported from Switch 2 for Batocera (github.com/rmach89/Switch-2-for-Batocera).
 """Apply the Switch settings chosen in EmulationStation (per game or for the whole system) to a yuzu-family
-emulator's qt-config.ini (Eden, Sudachi, Suyu, Yuzu) before a game starts.
+emulator's qt-config.ini (Eden, Citron Neo, Sudachi, Suyu, Yuzu) before a game starts.
 
 A setting left on its default in ES gets back the emulator's own value, the one set in its window, so ES choices
 for one game don't leak into the next. If that value is changed in the emulator's window in the meantime, the new

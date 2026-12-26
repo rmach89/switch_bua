@@ -6,7 +6,7 @@
 
 <p align="center">
   Adds a <b>Switch</b> system to Batocera's EmulationStation, running <b>Eden</b> (Stable, PGO and Nightly),
-  <b>Ryujinx</b> and <b>NxEmu</b>, with <b>Sudachi</b>, <b>Suyu</b> and
+  <b>Ryujinx</b>, <b>Citron Neo</b> and <b>NxEmu</b>, with <b>Sudachi</b>, <b>Suyu</b> and
   <b>Yuzu</b> as optional extras. Games start through Batocera's own launcher, with per-game settings, automatic
   controllers, saves in <code>/userdata/saves</code>, and <b>Switch Manager</b> for updates, settings and
   uninstalling.
@@ -52,6 +52,7 @@ add-on's names.
 |---|---|---|
 | **Eden** | Stable (`eden`), PGO (`eden_pgo`), Nightly (`eden_nightly`) | [stable.eden-emu.dev](https://stable.eden-emu.dev) / [nightly.eden-emu.dev](https://nightly.eden-emu.dev), else [git.eden-emu.dev](https://git.eden-emu.dev/eden-emu/eden). The Steam Deck, ROG Ally, x86-64-v3 or older-CPU build is picked for the computer. |
 | **Ryujinx** | `ryujinx` | Canary: [ADEMOLA200/Ryujinx-Canary-Builds](https://github.com/ADEMOLA200/Ryujinx-Canary-Builds/releases), else [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary). Stable: [git.ryujinx.app/ryubing/ryujinx](https://git.ryujinx.app/ryubing/ryujinx). |
+| **Citron Neo** | `citron_neo` | Downloaded during install: the `-v3` AppImage on Batocera's x86-64-v3 edition, otherwise the `-x86_64` one, checked against the sizes and SHA-256 sums in `citron-neo.json`. Source: [git.mythrax-rs.org/Citron-NEO](https://git.mythrax-rs.org/Citron-NEO/emulator). |
 | **NxEmu** | `nxemu` | [nxemu.com](https://www.nxemu.com/downloads.html): the stable release, or the development build |
 
 **Optional**, from **Switch Manager > Optional emulators**. These are no longer developed:
@@ -79,7 +80,7 @@ emulator's own window, and a game's own choice wins over the system's.
 
 | Emulators | Options |
 |---|---|
-| Eden, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
+| Eden, Citron Neo, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
 | Ryujinx | console mode, memory, language, region, audio; graphics API, resolution, VSync, aspect ratio, anti-aliasing, upscaling filter, FSR sharpness; anisotropic filtering, shader cache, texture recompression, macro HLE; PPTC cache, memory manager |
 | all | updates and DLC from the games folder, controllers (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), and Batocera's power mode, CPU cores, TDP, platform profile and video mode |
 
@@ -96,7 +97,7 @@ add-on. If a game doesn't start, EmulationStation shows why, with the log at
 **Updates and DLC** (`.nsp`, `.xci`, `.nsz`, `.xcz`) can sit in `/userdata/roms/switch`: with **UPDATES AND DLC** on
 (the default), the emulators use them without installing them.
 
-**Saves** are kept in `/userdata/saves/switch`: `yuzu/` is shared by Eden, Sudachi, Suyu and Yuzu, and
+**Saves** are kept in `/userdata/saves/switch`: `yuzu/` is shared by Eden, Citron Neo, Sudachi, Suyu and Yuzu, and
 `ryujinx/` by Ryujinx, so a game's saves follow it between emulators of the same family. The
 emulators' own save folders become links there, and saves already in an emulator are moved over the first time.
 NxEmu keeps its own.

@@ -6,7 +6,7 @@
        switch-pads.py ryujinx <game>   (SWITCH_RYUJINX_CONFIG: the Config.json)
 SWITCH_PLAYERS: the controllers EmulationStation gave, as JSON.
 
-yuzu family (Eden, Sudachi, Suyu, Yuzu): each player's controller is looked up in EmulationStation's
+yuzu family (Eden, Citron Neo, Sudachi, Suyu, Yuzu): each player's controller is looked up in EmulationStation's
 controller settings (es_input.cfg) and written as [Controls] keys by EmulationStation's button numbers, as
 Batocera does for its emulators. EmulationStation names the face buttons by their place on a Nintendo pad (A
 right, B bottom), so they go to the same Switch buttons. Batocera's hotkey becomes Home when it is a button of
