@@ -142,6 +142,17 @@ def stop_command():
 APPS = ("eden", "ryujinx", "citron", "nxemu", "sudachi", "suyu", "yuzu", "home")
 
 
+def mouse_pointer(show):
+    """EmulationStation keeps the mouse pointer hidden: shows it for a window, or hides it again. batocera-mouse is
+    Batocera's own tool for it; unclutter-remote is what its older X11 versions have."""
+    for command in (["batocera-mouse", "show" if show else "hide"], ["unclutter-remote", "-s" if show else "-h"]):
+        if shutil.which(command[0]):
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=5, check=False)
+            return
+
+
 def open_app(path):
     """A "Switch Apps" entry (.switchapp, made by switch-shortcuts.sh): opens that emulator's window, or Switch
     Manager, and waits for it to close so EmulationStation comes back afterwards, as after a game."""
@@ -156,7 +167,14 @@ def open_app(path):
     else:
         return launch_failed(f"This Switch Apps entry names nothing to open ({target or 'empty'}).")
     environment = dict(os.environ, SWITCH_FOREGROUND="1")
-    return subprocess.run(command, env=environment, stdin=subprocess.DEVNULL, check=False).returncode
+    if target == "home":    # full screen and played with a controller, like a game: no mouse pointer
+        return subprocess.run(command, env=environment, stdin=subprocess.DEVNULL, check=False).returncode
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))    # so the pointer is hidden again then too
+    mouse_pointer(True)
+    try:
+        return subprocess.run(command, env=environment, stdin=subprocess.DEVNULL, check=False).returncode
+    finally:
+        mouse_pointer(False)
 
 
 def launch(arguments):
