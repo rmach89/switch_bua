@@ -12,7 +12,7 @@ switch.py ryujinx-root <build>      a Ryujinx-family build's data folder (Config
 switch.py prepare <build>           copy /userdata/bios/switch in and link the saves (before a start)
 switch.py link-saves [build ...]    keep the emulators' saves and mods in /userdata/saves/switch
 switch.py migrate-conf              turn other Switch add-ons' emulator choices in batocera.conf into ours
-switch.py move-content [--list]     move update and DLC files from the games folder to switch-content/updates and /dlc"""
+switch.py move-content [--list]     move update and DLC files from the games folder to updates_dlc/switch-content"""
 
 from __future__ import annotations
 
@@ -42,8 +42,10 @@ BATOCERA_CONF = Path(os.environ.get("BATOCERA_CONF", USERDATA / "system/batocera
 ROMS = Path(os.environ.get("SWITCH_ROMS", USERDATA / "roms/switch"))
 SAVES = USERDATA / "saves/switch"
 # updates and DLC: every emulator reads them from here where they are, without installing them
-CONTENT = Path(os.environ.get("SWITCH_CONTENT", USERDATA / "switch-content"))
+CONTENT = Path(os.environ.get("SWITCH_CONTENT", USERDATA / "updates_dlc/switch-content"))
 CONTENT_FOLDERS = {"update": CONTENT / "updates", "dlc": CONTENT / "dlc"}
+# where they were kept before (moved over by move_old_content)
+OLD_CONTENT = USERDATA / "switch-content"
 # every emulator's mods, one folder for all: mods/<title ID>/<mod name>/(exefs|romfs|cheats)
 MODS = SAVES / "mods"
 BIOS = USERDATA / "bios/switch"
@@ -469,8 +471,31 @@ def sync_bios(build):
     return notes
 
 
+def move_old_content():
+    """Update and DLC files in /userdata/switch-content, where they were kept before, are moved to
+    /userdata/updates_dlc/switch-content. Files whose name is already there go to a dated "kept" folder beside it.
+    Returns a line saying what happened, or "" when there was nothing to move."""
+    if not OLD_CONTENT.is_dir() or OLD_CONTENT.is_symlink() or OLD_CONTENT.resolve() == CONTENT.resolve():
+        return ""
+    with contextlib.suppress(OSError):
+        (OLD_CONTENT / "_info.txt").unlink()
+    if not any(OLD_CONTENT.iterdir()):
+        OLD_CONTENT.rmdir()
+        return ""
+    kept = CONTENT.parent / f"switch-content-kept-{time.strftime('%Y%m%d-%H%M%S')}"
+    merge_into(OLD_CONTENT, CONTENT, kept)
+    if not any(p.is_file() for p in OLD_CONTENT.rglob("*")):
+        shutil.rmtree(OLD_CONTENT, ignore_errors=True)
+    return f"updates and DLC: moved from {OLD_CONTENT} to {CONTENT}" + (
+        f" (files already there by name: {kept})" if kept.exists() else "")
+
+
 def prepare(build):
     lines = []
+    with contextlib.suppress(OSError, shutil.Error):
+        moved = move_old_content()
+        if moved:
+            lines.append(moved)
     with contextlib.suppress(OSError, shutil.Error):
         lines += sync_bios(build)
     try:
@@ -642,7 +667,7 @@ def content_in_games():
 
 
 def move_content(files=None):
-    """Moves update and DLC files from the games folder into /userdata/switch-content/updates and .../dlc, keeping
+    """Moves update and DLC files from the games folder into /userdata/updates_dlc/switch-content/updates and /dlc, keeping
     their subfolders. A file whose name is already there is left where it was. Returns (moved, left)."""
     moved, left = [], []
     for path in content_in_games() if files is None else files:
@@ -948,6 +973,9 @@ def main(arguments):
         return 0
     if command == "es-apps":
         print("changed" if es_apps_gamelist() else "unchanged")
+        return 0
+    if command == "move-old-content":
+        print(move_old_content() or "nothing to move")
         return 0
     if command == "move-content":
         if "--list" in rest:

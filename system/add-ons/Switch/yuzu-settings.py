@@ -55,13 +55,15 @@ OPTIONS = {
 }
 # Set on every start from EmulationStation: no "are you sure" when the game is closed, no update check.
 FIXED = {("UI", "confirmClose"): "false", ("UI", "confirmStop"): "2", ("UI", "check_for_updates"): "false"}
-# Updates and DLC from /userdata/switch-content: added to the emulator's external content folders (scanned for .nsp,
+# Updates and DLC from /userdata/updates_dlc/switch-content (updates/ and dlc/): added to the emulator's external content folders (scanned for .nsp,
 # .nsz, .xci and .xcz, subfolders too), so they work where they are, without installing them. On unless ES sets it
 # off. The games folder, used for this before, is taken out of that list.
 EXTERNAL_OPTION = "switch_external_content"
 GAMES_FOLDER = os.environ.get("SWITCH_ROMS", f"{USERDATA}/roms/switch")
-CONTENT_FOLDER = os.environ.get("SWITCH_CONTENT", f"{USERDATA}/switch-content")
+CONTENT_FOLDER = os.environ.get("SWITCH_CONTENT", f"{USERDATA}/updates_dlc/switch-content")
 CONTENT_FOLDERS = [f"{CONTENT_FOLDER}/updates", f"{CONTENT_FOLDER}/dlc"]
+# where they were before, taken out of the emulator's list
+OLD_FOLDERS = {f"{USERDATA}/switch-content", f"{USERDATA}/switch-content/updates", f"{USERDATA}/switch-content/dlc"}
 EXTERNAL_KEY = "Paths\\external_content_dirs"
 
 
@@ -186,7 +188,7 @@ def apply_external_content(ini, on):
     """Adds or removes the switch-content folder (and takes out the games folder, used before); other folders set in
     the emulator's window stay. True if changed."""
     folders = external_folders(ini)
-    ours = {GAMES_FOLDER, CONTENT_FOLDER, *CONTENT_FOLDERS}
+    ours = {GAMES_FOLDER, CONTENT_FOLDER, *CONTENT_FOLDERS, *OLD_FOLDERS}
     wanted = [f for f in folders if f.rstrip("/") not in ours] + (CONTENT_FOLDERS if on else [])
     if wanted == folders:
         return False

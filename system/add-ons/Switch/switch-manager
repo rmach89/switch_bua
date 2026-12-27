@@ -711,10 +711,10 @@ def updates_and_dlc():
         on = switch.external_content()
         stray = switch.content_in_games()
         note = (f"\n\n{len(stray)} update and DLC file(s) are in the games folder, where EmulationStation lists them "
-                "as games:\nMove them puts updates in switch-content/updates and DLC in switch-content/dlc.") if stray else ""
+                "as games:\nMove them puts updates in updates_dlc/switch-content/updates and DLC in .../dlc.") if stray else ""
         code, answer = yad("--form", "--width=680", "--separator=", "--text=<b>Updates and DLC</b>\n\n"
                            f"Put updates in {switch.CONTENT_FOLDERS['update']} and DLC in "
-                           f"{switch.CONTENT_FOLDERS['dlc']}\n(.nsp, .nsz, .xci, .xcz; the switch-content folder on the "
+                           f"{switch.CONTENT_FOLDERS['dlc']}\n(.nsp, .nsz, .xci, .xcz; updates_dlc/switch-content on the "
                            "network share). When on, every emulator\nuses them from there without installing them. This is the same setting as "
                            "UPDATES AND DLC\nin EmulationStation's Switch settings; a game's own setting there still "
                            "wins." + note,

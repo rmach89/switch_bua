@@ -84,7 +84,7 @@ emulator's own window, and a game's own choice wins over the system's.
 |---|---|
 | Eden, Citron Neo, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
 | Ryujinx | console mode, memory, language, region, audio; graphics API, resolution, VSync, aspect ratio, anti-aliasing, upscaling filter, FSR sharpness; anisotropic filtering, shader cache, texture recompression, macro HLE; PPTC cache, memory manager |
-| all | updates and DLC from `/userdata/switch-content`, controllers (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), and Batocera's power mode, CPU cores, TDP, platform profile and video mode |
+| all | updates and DLC from `/userdata/updates_dlc/switch-content`, controllers (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), and Batocera's power mode, CPU cores, TDP, platform profile and video mode |
 
 Ryujinx only gets options its own `Config.json` already has, so a newer or older build never gets a
 setting it doesn't know. Their options apply from the second start: the first start makes `Config.json`.
@@ -96,8 +96,8 @@ Batocera's launcher is missing or doesn't get to the game, the game starts direc
 add-on. If a game doesn't start, EmulationStation shows why, with the log at
 `/userdata/system/logs/switch-launch.log`.
 
-**Updates and DLC** (`.nsp`, `.xci`, `.nsz`, `.xcz`) go in **`/userdata/switch-content`** (the `switch-content`
-folder on the network share): updates in **`updates/`**, DLC in **`dlc/`**. Unlike Xenia, nothing is installed from
+**Updates and DLC** (`.nsp`, `.xci`, `.nsz`, `.xcz`) go in **`/userdata/updates_dlc/switch-content`** (`updates_dlc/switch-content`
+on the network share): updates in **`updates/`**, DLC in **`dlc/`**. Unlike Xenia, nothing is installed from
 there: with
 **UPDATES AND DLC** on (the default), every emulator uses them where they are, so they are kept once for all of them
 and stay out of EmulationStation's game list. Update and DLC files already in the games folder (told apart by the
@@ -192,7 +192,7 @@ cancels (and goes back from a sub-menu), X closes, Y does the window's extra but
     this add-on's Ryujinx has none, as Ryujinx keeps its own list of them.
 - **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; Switch Apps in EmulationStation; window style.
 - **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves,
-  mods, save backups, updates and DLC (`switch-content`) and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
+  mods, save backups, updates and DLC (`updates_dlc`) and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
 
 From the command line:
 

@@ -21,8 +21,10 @@ STATE_FILE = os.path.join(os.environ.get("SWITCH_ADDON_DIR", f"{USERDATA}/system
                           os.environ.get("SWITCH_SETTINGS_STATE", "settings-state-ryujinx.json"))
 GAMES_FOLDER = os.environ.get("SWITCH_ROMS", f"{USERDATA}/roms/switch")
 # updates and DLC: read from here where they are (autoload_dirs), without installing them
-CONTENT_FOLDER = os.environ.get("SWITCH_CONTENT", f"{USERDATA}/switch-content")
+CONTENT_FOLDER = os.environ.get("SWITCH_CONTENT", f"{USERDATA}/updates_dlc/switch-content")
 CONTENT_FOLDERS = [f"{CONTENT_FOLDER}/updates", f"{CONTENT_FOLDER}/dlc"]
+# where they were before, taken out of the emulator's list
+OLD_FOLDERS = {f"{USERDATA}/switch-content", f"{USERDATA}/switch-content/updates", f"{USERDATA}/switch-content/dlc"}
 SYSTEM = "switch"
 
 
@@ -130,7 +132,7 @@ def external_content(config, on):
         changed = True
     auto = config.get("autoload_dirs")
     if isinstance(auto, list):
-        ours = {GAMES_FOLDER, CONTENT_FOLDER, *CONTENT_FOLDERS}
+        ours = {GAMES_FOLDER, CONTENT_FOLDER, *CONTENT_FOLDERS, *OLD_FOLDERS}
         wanted = [d for d in auto if not (isinstance(d, str) and d.rstrip("/") in ours)] + (CONTENT_FOLDERS if on else [])
         if wanted != auto:
             config["autoload_dirs"] = wanted
