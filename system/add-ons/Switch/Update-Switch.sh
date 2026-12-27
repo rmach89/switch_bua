@@ -43,7 +43,10 @@ main() {
     local summary=""
 
     # ------------------------------------------------------ 1. the add-on --
-    if [[ ! -f "$INSTALL_SH" ]]; then
+    if [[ "$(cat "$DEST/installed-by" 2>/dev/null)" == bua ]]; then
+        # installed from BUA: BUA's Updater updates the add-on itself (its rules: no self-updater)
+        summary+="Add-on: installed from BUA, so BUA's Updater updates it.\n\n"
+    elif [[ ! -f "$INSTALL_SH" ]]; then
         summary+="Add-on: can't update from here (it was installed from a zip).\nInstall once with the curl command from the README to enable this.\n\n"
     else
         local TOKEN="" remembered=0 new_token=0 no_token_ok=0

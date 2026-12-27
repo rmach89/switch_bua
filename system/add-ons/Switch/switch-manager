@@ -736,7 +736,8 @@ def notes():
     """[(text, colour)] under the version."""
     found = []
     if update_waiting():
-        found.append(("Update available", "#2ec4a7"))
+        found.append(("Update available: update it in BUA's Updater" if installed_from_bua() else "Update available",
+                      "#2ec4a7"))
     if not switch.installed_builds():
         found.append(("No emulator installed yet: Update everything", "#ff3c28"))
     return found
@@ -1447,6 +1448,13 @@ def version_line():
 
 
 UPDATES = {}
+
+
+def installed_from_bua():
+    """Installed from BUA's menu: BUA's Updater updates the add-on itself, not Update everything."""
+    with contextlib.suppress(OSError):
+        return (switch.HOME / "installed-by").read_text().strip() == "bua"
+    return False
 
 
 def check_for_updates():

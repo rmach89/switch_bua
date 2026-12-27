@@ -38,10 +38,25 @@ curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/install.sh 
 curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/install.sh | bash -s -- --no-download             # no emulators yet
 ```
 
-Running the command again repairs or updates an install. If an earlier Switch add-on is there (Foclabroc's pack,
-which BUA's Switch entry installs, or an earlier version of this repo), its program files are replaced; its
+Running the command again repairs or updates an install. If an earlier Switch add-on is there (Foclabroc's pack
+or an earlier version of this repo), its program files are replaced; its
 emulator settings, saves and games are kept, and its emulator choices in `batocera.conf` are changed to this
 add-on's names.
+
+To uninstall (or use **Uninstall Switch** in Switch Manager):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/uninstall.sh | bash
+```
+
+Your games, saves, mods, save backups, updates and DLC stay; add `bash -s -- --remove-settings` to also remove the
+Switch options from `batocera.conf`.
+
+**Run from BUA** (Batocera Unofficial Add-ons), the installer and uninstaller follow BUA's rules: they report the
+version to BUA's Updater, which then updates the add-on itself (Switch Manager's **Update everything** still updates
+the emulators), ask their questions in BUA's window, and restart EmulationStation at the end. On Team Pixel
+Nostalgia's RGS build, which has its own Switch, the installer stops without changing anything (`--force` installs
+anyway).
 
 **Requirements:** Batocera on x86_64, a Vulkan graphics card, 8 GB of RAM or more, and userdata on ext4 or btrfs
 (on exFAT saves stay in each emulator's own folder).
