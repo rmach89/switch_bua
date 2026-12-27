@@ -32,8 +32,9 @@ VERSION_FILE="$USERDATA/system/add-ons/Switch/addon-version"
 
 say()  { printf '[Switch install] %s\n' "$*"; }
 fail() { printf '[Switch install] ERROR: %s\n' "$*" >&2; exit 1; }
-# BUA runs add-on installers with bua_register and its own dialog defined
-from_bua() { declare -F bua_register >/dev/null 2>&1; }
+# BUA and SBUA run add-on installers with their own dialog defined as a function, and with bua_register when their
+# Updater is there
+from_bua() { declare -F bua_register >/dev/null 2>&1 || declare -F dialog >/dev/null 2>&1; }
 # a message in BUA's window when BUA runs this, else on the terminal
 tell() {
     say "$1"
@@ -103,7 +104,7 @@ latest_version() {   # the newest commit on the branch: the add-on's version
 
 # tell BUA's Updater which version this is; it offers an update (running this again) when the latest differs
 register() {
-    from_bua || return 0
+    declare -F bua_register >/dev/null 2>&1 || return 0
     bua_register "Switch for Batocera ${1:0:7}" "" "" "" reinstall "" "" "" "switch-for-batocera:${1:0:7}"
 }
 
@@ -179,8 +180,12 @@ case "$MODE" in
         mv "$TARGET.new" "$TARGET"
         say "Package saved to $TARGET. Install any time with: bash $TARGET/Install-Switch.sh" ;;
     direct)
+        # Switch Manager has no Update everything then, so BUA's update brings the emulators up to date too
+        from_bua && INSTALLER_ARGS+=(--update-emulators)
         bash "$SRC/Install-Switch.sh" "${INSTALLER_ARGS[@]}" && rc=0 || rc=$?
         (( rc == 0 || rc == 2 )) && { remove_old_package; installed; }
+        # 2: installed, with something for the user to look at. BUA would take it as failed and not record the add-on
+        (( rc == 2 )) && from_bua && rc=0
         exit "$rc" ;;
     update)
         # Scripts, menus and configs only; downloaded emulators and settings stay.

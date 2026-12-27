@@ -332,6 +332,14 @@ def emulator_mods_dir(build):
     return None
 
 
+def installed_from_bua():
+    """Installed from BUA or SBUA (install.sh notes it): they update and uninstall the add-on, so Switch Manager's
+    Update everything and Uninstall Switch are left out."""
+    with contextlib.suppress(OSError):
+        return (HOME / "installed-by").read_text().strip() == "bua"
+    return False
+
+
 def upper_case_mods():
     """The yuzu family looks for mods/<TITLE ID> in capitals; Ryujinx makes its folders in small letters. Folders
     in small letters are merged into the capital one, so every emulator sees every mod."""

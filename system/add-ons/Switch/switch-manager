@@ -668,7 +668,8 @@ def emulator_builds():
     code, answer = yad("--form", "--width=640", "--separator=\t", "--text=<b>Emulator builds</b>\n\n"
                        "The newest builds have the latest fixes and can also bring new problems. Stable builds\n"
                        "change less often. Eden has its Stable, PGO and Nightly builds side by side.\n"
-                       "Update everything switches to the chosen builds.",
+                       + ("Save downloads the chosen builds." if switch.installed_from_bua() else
+                          "Update everything switches to the chosen builds."),
                        *fields, *values, "--button=Cancel:1", "--button=Save:0")
     if code != 0:
         return
@@ -678,7 +679,14 @@ def emulator_builds():
         value = next((v for v in switch.CHANNELS[project] if CHANNEL_LABELS[v] == label.strip()), None)
         if value:
             picked[project] = value
+    changed = any(value != switch.build_channel(project) for project, value in picked.items())
     switch.set_build_channels(picked)
+    installed = switch.installed_builds()
+    if changed and installed and switch.installed_from_bua():
+        lines = run_updater("Switching to the chosen builds", ["--update", "--only", ",".join(installed)])
+        errors = [line.split("ERROR: ", 1)[1] for line in lines or [] if "ERROR: " in line]
+        if errors:
+            show("Emulator builds", "Problems:\n" + "\n".join(errors[:8]))
 
 
 def default_build():
@@ -736,10 +744,12 @@ def notes():
     """[(text, colour)] under the version."""
     found = []
     if update_waiting():
-        found.append(("Update available: update it in BUA's Updater" if installed_from_bua() else "Update available",
-                      "#2ec4a7"))
+        found.append(("Update available", "#2ec4a7"))
+        if switch.installed_from_bua():
+            found.append(("Update it in BUA or SBUA", "#2ec4a7"))
     if not switch.installed_builds():
-        found.append(("No emulator installed yet: Update everything", "#ff3c28"))
+        found.append(("No emulator installed yet: " + ("reinstall" if switch.installed_from_bua()
+                                                       else "Update everything"), "#ff3c28"))
     return found
 
 
@@ -912,7 +922,8 @@ def eden_rooms():
     import switch_multiplayer as mp
     builds = mp.room_builds()
     if not builds:
-        show("Eden rooms", "Rooms need Eden (or Citron Neo, Sudachi, Suyu or Yuzu). Update everything installs Eden.")
+        show("Eden rooms", "Rooms need Eden (or Citron Neo, Sudachi, Suyu or Yuzu). " + ("Reinstall Switch in BUA or SBUA to get Eden."
+             if switch.installed_from_bua() else "Update everything installs Eden."))
         return
     build = builds[0]
     if len(builds) > 1:
@@ -1170,7 +1181,8 @@ def optional_emulators():
                        "--hide-column=4", "--column=:CHK", "--column=Emulator", "--column=Note", "--column=Id",
                        "--text=<b>Optional emulators</b>\n\nOlder emulators that are no longer developed. Tick the "
                        "ones you want: ticked ones are downloaded,\nunticked ones are removed (their settings and "
-                       "saves stay). Update everything keeps the ones you have up to date.",
+                       "saves stay). " + ("Updating Switch in BUA or SBUA" if switch.installed_from_bua() else
+                                          "Update everything") + " keeps the ones you have up to date.",
                        "--button=Cancel:1", "--button=Apply:0", *rows)
     if code != 0:
         return
@@ -1439,6 +1451,12 @@ ACTIONS = {
 }
 
 
+def main_menu():
+    """The main menu's entries. Installed from BUA or SBUA, those update and uninstall the add-on."""
+    handled = ("Update everything", "Uninstall Switch") if switch.installed_from_bua() else ()
+    return [name for name in ACTIONS if name not in handled]
+
+
 def version_line():
     """The add-on's version, from the commit it was installed from."""
     with contextlib.suppress(OSError, IndexError):
@@ -1448,13 +1466,6 @@ def version_line():
 
 
 UPDATES = {}
-
-
-def installed_from_bua():
-    """Installed from BUA's menu: BUA's Updater updates the add-on itself, not Update everything."""
-    with contextlib.suppress(OSError):
-        return (switch.HOME / "installed-by").read_text().strip() == "bua"
-    return False
 
 
 def check_for_updates():
@@ -1538,7 +1549,7 @@ def main():
     pad.start()
     check_for_updates()
     while True:
-        rows = list(ACTIONS)
+        rows = main_menu()
         answer = side_by_side_menu(rows)
         if answer is not None:
             code, choice = answer

@@ -98,7 +98,11 @@ choose() {   # prints the chosen index
 }
 
 if (( ${#AVAIL[@]} == 0 )); then
-    message "$TITLE is not installed yet. Open Switch Manager (F1 > Applications) and choose Update everything."
+    if [[ "$(cat "$DEST/installed-by" 2>/dev/null)" == bua ]]; then
+        message "$TITLE is not installed yet. Reinstall Switch in BUA or SBUA to get it."
+    else
+        message "$TITLE is not installed yet. Open Switch Manager (F1 > Applications) and choose Update everything."
+    fi
     exit 1
 fi
 if [[ "$WHICH" == home ]]; then

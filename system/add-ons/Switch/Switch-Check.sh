@@ -44,7 +44,7 @@ if [[ -d "$DEST" ]]; then
     if [[ -n "$INSTALLED" ]]; then
         while IFS= read -r build; do ok "$build: $(python3 "$DEST/switch.py" executable "$build")"; done <<<"$INSTALLED"
     else
-        bad "no emulator installed: Switch Manager > Update everything"
+        bad "no emulator installed: Switch Manager > Update everything, or reinstall Switch in BUA or SBUA"
     fi
     ok "default: $(python3 "$DEST/switch.py" default 2>/dev/null)"
 else

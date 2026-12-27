@@ -23,10 +23,11 @@ SERVICE_DIR="$USERDATA/system/services"
 CUSTOM_SH="$USERDATA/system/custom.sh"
 BACKUP_DIR="$DEST/install-backups/$(date +%Y%m%d-%H%M%S)"
 
-DO_DOWNLOAD=1; ONLY=""
+DO_DOWNLOAD=1; ONLY=""; UPDATE_EMULATORS=0
 while (( $# )); do
     case "$1" in
         --no-download) DO_DOWNLOAD=0 ;;
+        --update-emulators) UPDATE_EMULATORS=1 ;;   # also bring the installed ones up to date
         --only) ONLY="${2:-}"; shift ;;
         --only=*) ONLY="${1#*=}" ;;
         --yes|-y|--all) ;;
@@ -138,7 +139,12 @@ if (( DO_DOWNLOAD )); then
     ARGS=(--install-missing)
     [[ -n "$ONLY" ]] && ARGS+=(--only "$ONLY")
     USERDATA="$USERDATA" python3 "$DEST/Switch-Updater.py" "${ARGS[@]}" \
-        || warn "Some emulators could not be downloaded (see above). Switch Manager > Update everything tries again."
+        || warn "Some emulators could not be downloaded (see above). Switch Manager > Update everything, or installing again, tries again."
+    if (( UPDATE_EMULATORS )); then
+        BUILDS="$(USERDATA="$USERDATA" python3 "$DEST/switch.py" installed 2>/dev/null | paste -sd, -)"
+        [[ -n "$BUILDS" ]] && { USERDATA="$USERDATA" python3 "$DEST/Switch-Updater.py" --update --only "$BUILDS" \
+            || warn "Some emulators could not be updated (see above); the installed builds stay."; }
+    fi
 fi
 USERDATA="$USERDATA" python3 "$DEST/switch.py" link-saves 2>&1 | sed 's/^/[Switch install] /'
 

@@ -70,7 +70,7 @@ if [[ "${AUTO_UPDATE:-0}" == 1 && -f "$UPDATER" ]]; then
 fi
 
 EXE="$(python3 "$HELPER" executable "$BUILD")"
-[[ -n "$EXE" && -f "$EXE" ]] || fail "$BUILD is not installed. Open Switch Manager (F1 > Applications) > Update everything, or: python3 $UPDATER --install-missing --only $BUILD"
+[[ -n "$EXE" && -f "$EXE" ]] || fail "$BUILD is not installed. Open Switch Manager (F1 > Applications) > Update everything (or reinstall Switch in BUA or SBUA), or: python3 $UPDATER --install-missing --only $BUILD"
 [[ -x "$EXE" ]] || chmod +x "$EXE" 2>/dev/null || fail "Cannot make executable: $EXE"
 log "Program: $EXE"
 

@@ -52,9 +52,10 @@ curl -fsSL https://raw.githubusercontent.com/rmach89/switch_bua/main/uninstall.s
 Your games, saves, mods, save backups, updates and DLC stay; add `bash -s -- --remove-settings` to also remove the
 Switch options from `batocera.conf`.
 
-**Run from BUA** (Batocera Unofficial Add-ons), the installer and uninstaller follow BUA's rules: they report the
-version to BUA's Updater, which then updates the add-on itself (Switch Manager's **Update everything** still updates
-the emulators), ask their questions in BUA's window, and restart EmulationStation at the end. On Team Pixel
+**Installed from BUA or SBUA**, the add-on is updated and uninstalled there: Switch Manager leaves out **Update
+everything** and **Uninstall Switch**, and still says when an update is available. Updating or reinstalling it there
+also brings the installed emulators up to date. The installer reports the version to BUA's Updater, asks its
+questions in BUA's window, and restarts EmulationStation at the end. On Team Pixel
 Nostalgia's RGS build, which has its own Switch, the installer stops without changing anything (`--force` installs
 anyway).
 
@@ -165,6 +166,7 @@ turn on **switch** in *Main menu > System settings > Services*.
 cancels (and goes back from a sub-menu), X closes, Y does the window's extra button.
 
 - **Update everything**: the add-on itself from this repo, then every installed emulator, on a progress bar.
+  Not shown when installed from BUA or SBUA, which update it.
 - **Optional emulators**: download or remove Citron Neo, Sudachi, Suyu, Yuzu and Yuzu Early Access.
 - **Play together**:
   - **Online play (Emuendo)**: see below.
@@ -208,6 +210,7 @@ cancels (and goes back from a sub-menu), X closes, Y does the window's extra but
 - **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; Switch Apps in EmulationStation; window style.
 - **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves,
   mods, save backups, updates and DLC (`updates_dlc`) and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
+  Not shown when installed from BUA or SBUA, which uninstall it.
 
 From the command line:
 
