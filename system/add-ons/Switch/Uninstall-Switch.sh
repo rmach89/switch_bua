@@ -57,6 +57,7 @@ main() {
     rm -f "$USERDATA/roms/switch/_info.txt"
     [[ -f "$DEST/switch.py" ]] && USERDATA="$USERDATA" python3 "$DEST/switch.py" theme-art --remove >/dev/null 2>&1   # theme artwork it added
     [[ -f "$DEST/switch_joycons.py" ]] && python3 "$DEST/switch_joycons.py" stop >/dev/null 2>&1   # Joy-Con joining
+    [[ -f "$USERDATA/Switch-for-Batocera/Install-Switch.sh" ]] && rm -rf "$USERDATA/Switch-for-Batocera"   # old package copy
     rm -f "$USERDATA/roms/switch/Switch Apps/"*.switchapp; rmdir "$USERDATA/roms/switch/Switch Apps" 2>/dev/null
     [[ -f "$DEST/switch.py" ]] && USERDATA="$USERDATA" python3 "$DEST/switch.py" es-apps >/dev/null 2>&1   # their gamelist lines
 

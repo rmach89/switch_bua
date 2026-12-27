@@ -9,6 +9,7 @@
 #   ... | bash -s -- --no-download             scripts only, no emulators
 #   ... | bash -s -- --update                  update the add-on itself; keeps settings and downloaded emulators
 #   ... | bash -s -- --check                   is a newer add-on version out? (exit 0 = up to date, 10 = update)
+#   ... | bash -s -- --download-only           only save the package to /userdata/Switch-for-Batocera
 # Ported from Switch 2 for Batocera (github.com/rmach89/Switch-2-for-Batocera).
 #
 # The token is only used for these downloads. It is never written to disk
@@ -17,7 +18,9 @@ set -euo pipefail
 
 REPO="${SWITCH_REPO:-rmach89/switch_bua}"
 BRANCH="${SWITCH_BRANCH:-main}"
+# only --download-only keeps the package; installs run it from a temporary folder that is deleted afterwards
 TARGET="${SWITCH_TARGET:-/userdata/Switch-for-Batocera}"
+OLD_PACKAGE="/userdata/Switch-for-Batocera"
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 USERDATA="${USERDATA:-/userdata}"
 VERSION_FILE="$USERDATA/system/add-ons/Switch/addon-version"
@@ -99,25 +102,32 @@ SRC="$(find "$TMP/x" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 SHA="${SRC##*-}"
 printf '%s\n%s\n' "$SHA" "$(date '+%Y-%m-%d %H:%M')" > "$SRC/.addon-version"
 
-# Keep a copy of the package (Install-Switch.sh can be run from it again).
-# Swapped in only after the download fully succeeded.
-rm -rf "$TARGET.new"
-mkdir -p "$(dirname "$TARGET")"
-cp -a "$SRC" "$TARGET.new"
-rm -rf "$TARGET"
-mv "$TARGET.new" "$TARGET"
-chmod +x "$TARGET"/*.sh 2>/dev/null || true
-say "Package saved to $TARGET"
+chmod +x "$SRC"/*.sh 2>/dev/null || true
+
+# the package copy earlier versions kept in /userdata; nothing uses it any more
+remove_old_package() {
+    [[ -z "${SWITCH_TARGET:-}" && -f "$OLD_PACKAGE/Install-Switch.sh" ]] || return 0
+    rm -rf "$OLD_PACKAGE" && say "Removed the old package copy in $OLD_PACKAGE (no longer needed)."
+}
 
 # ------------------------------------------------------------------ install --
 case "$MODE" in
     none)
-        say "Done. Install any time with: bash $TARGET/Install-Switch.sh" ;;
+        # Swapped in only after the download fully succeeded.
+        rm -rf "$TARGET.new"
+        mkdir -p "$(dirname "$TARGET")"
+        cp -a "$SRC" "$TARGET.new"
+        rm -rf "$TARGET"
+        mv "$TARGET.new" "$TARGET"
+        say "Package saved to $TARGET. Install any time with: bash $TARGET/Install-Switch.sh" ;;
     direct)
-        bash "$TARGET/Install-Switch.sh" "${INSTALLER_ARGS[@]}" ;;
+        bash "$SRC/Install-Switch.sh" "${INSTALLER_ARGS[@]}" && rc=0 || rc=$?
+        (( rc == 0 || rc == 2 )) && remove_old_package
+        exit "$rc" ;;
     update)
         # Scripts, menus and configs only; downloaded emulators and settings stay.
-        bash "$TARGET/Install-Switch.sh" --no-download && rc=0 || rc=$?
+        bash "$SRC/Install-Switch.sh" --no-download && rc=0 || rc=$?
+        (( rc == 0 || rc == 2 )) && remove_old_package
         say "Add-on updated to version ${SHA:0:7}."
         exit "$rc" ;;
 esac
