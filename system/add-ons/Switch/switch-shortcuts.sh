@@ -22,6 +22,7 @@ Name=$2
 Comment=$3
 Exec=$4
 Icon=$5
+StartupWMClass=switch-$1
 Terminal=false
 Categories=Game;batocera.linux;
 DESKTOP

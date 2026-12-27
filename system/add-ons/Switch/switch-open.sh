@@ -31,6 +31,16 @@ esac
 
 GUI=""
 command -v yad >/dev/null 2>&1 && GUI=yad
+# The window says it is this F1 shortcut (switch-<id>.desktop), so the desktop shows the shortcut's icon in its
+# title bar and task list instead of its own fallback: on Wayland the name comes from the program name (argv[0]),
+# on X11 from the window class. The Home Menu has no shortcut of its own and uses Eden's.
+APP_ID="switch-$WHICH"
+[[ "$WHICH" == home ]] && APP_ID="switch-eden"
+gui() {   # gui yad|zenity <arguments>
+    local program="$1"; shift
+    if [[ "$program" == yad ]]; then (exec -a "$APP_ID" yad --class="$APP_ID" --name="$APP_ID" "$@")
+    else (exec -a "$APP_ID" zenity "$@"); fi
+}
 [[ -z "$GUI" ]] && command -v zenity >/dev/null 2>&1 && GUI=zenity
 
 AVAIL=()
@@ -44,7 +54,7 @@ if [[ -z "$GUI" && "$MODE" != --in-terminal ]] && (( ${#AVAIL[@]} != 1 )); then
 fi
 
 message() {
-    if [[ -n "$GUI" ]]; then $GUI --info --title="$TITLE" --text="$1" --width=420 2>/dev/null
+    if [[ -n "$GUI" ]]; then gui "$GUI" --info --title="$TITLE" --text="$1" --width=420 2>/dev/null
     else printf '\n%s\n\n' "$1"; read -r -p "Press Enter to close..." _; fi
 }
 
@@ -57,11 +67,11 @@ choose() {   # prints the chosen index
             local icon="$DEST/assets/list/$WHICH.png" rows=()
             [[ -f "$icon" ]] || icon="$DEST/assets/list/eden.png"
             for i in "${AVAIL[@]}"; do rows+=("$i" "$icon" "${LABELS[$i]}"); done
-            yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" --window-icon="$DEST/assets/icon-$WHICH.png" \
+            gui yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" --window-icon="$DEST/assets/icon-$WHICH.png" \
                 --column="#" --column="":IMG --column="Build" --hide-column=1 --print-column=1 --separator="" \
                 --width=460 --height=300 "${rows[@]}" 2>/dev/null
         else
-            zenity --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
+            gui zenity --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
                 --column="#" --column="Build" --hide-column=1 --print-column=1 \
                 --width=420 --height=300 "${opts[@]}" 2>/dev/null
         fi
