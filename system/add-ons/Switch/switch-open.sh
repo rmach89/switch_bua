@@ -31,15 +31,26 @@ esac
 
 GUI=""
 command -v yad >/dev/null 2>&1 && GUI=yad
-# The window says it is this F1 shortcut (switch-<id>.desktop), so the desktop shows the shortcut's icon in its
-# title bar and task list instead of its own fallback: on Wayland the name comes from the program name (argv[0]),
-# on X11 from the window class. The Home Menu has no shortcut of its own and uses Eden's.
+# The window shows the emulator's icon in its title bar, like Switch Manager's: it opens as an X11 window (Xwayland
+# on Batocera's Wayland), where it can hand its icon (--window-icon) to the window manager, and it says it is this
+# F1 shortcut (switch-<id>.desktop) by name and class. A native Wayland window can't give its own icon, so the
+# window manager showed its fallback. The Home Menu has no shortcut of its own and uses Eden's.
 APP_ID="switch-$WHICH"
 [[ "$WHICH" == home ]] && APP_ID="switch-eden"
+X11_DISPLAY="${DISPLAY:-}"
+if [[ -z "$X11_DISPLAY" ]]; then
+    for socket in /tmp/.X11-unix/X*; do [[ -S "$socket" ]] && { X11_DISPLAY=":${socket##*/X}"; break; }; done
+fi
 gui() {   # gui yad|zenity <arguments>
     local program="$1"; shift
-    if [[ "$program" == yad ]]; then (exec -a "$APP_ID" yad --class="$APP_ID" --name="$APP_ID" "$@")
-    else (exec -a "$APP_ID" zenity "$@"); fi
+    (
+        if [[ -n "$X11_DISPLAY" ]]; then
+            export DISPLAY="$X11_DISPLAY" GDK_BACKEND=x11
+            unset WAYLAND_DISPLAY
+        fi
+        if [[ "$program" == yad ]]; then exec -a "$APP_ID" yad --class="$APP_ID" --name="$APP_ID" "$@"
+        else exec -a "$APP_ID" zenity "$@"; fi
+    )
 }
 [[ -z "$GUI" ]] && command -v zenity >/dev/null 2>&1 && GUI=zenity
 
@@ -54,7 +65,8 @@ if [[ -z "$GUI" && "$MODE" != --in-terminal ]] && (( ${#AVAIL[@]} != 1 )); then
 fi
 
 message() {
-    if [[ -n "$GUI" ]]; then gui "$GUI" --info --title="$TITLE" --text="$1" --width=420 2>/dev/null
+    if [[ -n "$GUI" ]]; then gui "$GUI" --info --title="$TITLE" --text="$1" --width=420 \
+        $([[ "$GUI" == yad ]] && printf -- '--window-icon=%s' "$DEST/assets/icon-$WHICH.png") 2>/dev/null
     else printf '\n%s\n\n' "$1"; read -r -p "Press Enter to close..." _; fi
 }
 
