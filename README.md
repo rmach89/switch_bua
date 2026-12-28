@@ -208,6 +208,11 @@ cancels (and goes back from a sub-menu), X closes, Y does the window's extra but
     add-on's folders. Their folders stay as they are and nothing here is replaced; Ryujinx saves come over only while
     this add-on's Ryujinx has none, as Ryujinx keeps its own list of them.
 - **Settings**: default emulator; emulator builds (Ryujinx Canary or Stable, NxEmu stable or development); updates and DLC; emulator updates when a game starts; Switch Apps in EmulationStation; window style.
+- **Send to the developer** (also a button on the last game log): sends your logs and this computer's details as an
+  issue on this repo, through a small relay, so no GitHub account is needed. You see everything before it's sent;
+  logins, tokens, email and network addresses are blanked first, because the issue is public. It's for problems with
+  this add-on: installing, updating, Switch Manager, controllers, the menus, or a game that doesn't start at all. A
+  game that crashes, runs slowly or looks wrong belongs on that emulator's own page.
 - **Uninstall Switch**: removes the add-on, the Switch system, the shortcuts and the emulators. Your games, saves,
   mods, save backups, updates and DLC (`updates_dlc`) and the emulators' own settings stay. It asks whether to remove your Switch options from `batocera.conf` too.
   Not shown when installed from BUA or SBUA, which uninstall it.

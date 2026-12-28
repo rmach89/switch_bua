@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -32,6 +33,21 @@ BASE = ["switch-manager", "--class=switch-manager", "--name=switch-manager", "--
         f"--window-icon={ICON}", "--center", "--borders=14"]
 BUTTONS = switch.HOME / "assets/buttons"
 LAUNCH_LOG = switch.LOGS / "switch-launch.log"
+MANAGER_LOG = switch.LOGS / "switch-manager.log"
+
+
+def log(text):
+    """One line in switch-manager.log: what was opened and what went wrong. Starts over when it gets long."""
+    with contextlib.suppress(OSError):
+        MANAGER_LOG.parent.mkdir(parents=True, exist_ok=True)
+        old = MANAGER_LOG.is_file() and MANAGER_LOG.stat().st_size > 200_000
+        with open(MANAGER_LOG, "w" if old else "a", encoding="utf-8") as file:
+            file.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+
+
+def log_crash(kind, error, trace):
+    log("stopped by an error:\n" + "".join(traceback.format_exception(kind, error, trace)).rstrip())
+    sys.__excepthook__(kind, error, trace)
 
 
 def logo():
@@ -284,7 +300,8 @@ def working(heading, action):
         return None
     except (switch.AddonError, OSError) as error:
         window.close()
-        show("That did not work", f"{error}\n\nLog: {switch.LOGS / 'switch-manager.log'}", "dialog-error")
+        log(f"{heading}: did not work: {error}")
+        show("That did not work", f"{error}\n\nLog: {MANAGER_LOG}", "dialog-error")
         return None
     window.close()
     return result
@@ -645,12 +662,62 @@ def check():
 
 def show_log():
     if not LAUNCH_LOG.is_file():
-        show("No game log yet", f"The log is written when you start a Switch game:\n{LAUNCH_LOG}")
+        if ask("No game log yet", "The log is written when you start a Switch game. You can still send the developer "
+               "your other logs and this computer's details.", "Send to the developer"):
+            send_log()
         return
     with open(LAUNCH_LOG, "rb") as file:
         file.seek(max(0, LAUNCH_LOG.stat().st_size - 200_000))
         text = file.read().decode(errors="replace")
-    yad("--text-info", "--tail", "--wrap", "--width=1000", "--height=640", "--button=Close:0", text=text)
+    code, _ = yad("--text-info", "--tail", "--wrap", "--width=1000", "--height=640",
+                  "--button=Send to the developer:2", "--button=Close:0", text=text)
+    if code == 2:
+        send_log()
+
+
+def send_log():
+    """Send to the developer: the logs, as an issue on the add-on's repository. No GitHub account needed."""
+    import switch_report as report
+    available = working("Checking the connection", lambda window: report.ready())
+    if available is None:
+        return
+    if not available:
+        show("Not available yet", "Sending logs isn't set up yet. Please try again another day.")
+        return
+    code, answer = yad("--form", "--width=740", "--height=500", "--separator=\t",
+                       "--text=<b>Send to the developer</b>\n\n"
+                       "This is for problems with this add-on: installing, updating, Switch Manager, controllers, the\n"
+                       "menus, or a game that doesn't start at all.\n"
+                       "<b>A game that crashes, runs slowly or looks wrong</b> can't be fixed here: report it on that\n"
+                       "emulator's own page.\n\n"
+                       "No account is needed, and you see everything before it is sent. The title is a few words, for\n"
+                       "example: Eden doesn't open from the F1 menu.",
+                       "--field=Title", "", "--field=What happened:TXT", "", "--button=Cancel:1", "--button=Next:0")
+    if code != 0:
+        return
+    title, _, what = answer.partition("\t")
+    what = what.rstrip("\t\n").replace("\\n", "\n")
+    if not title.strip():
+        show("Nothing was sent", "Give the log a short title.")
+        return
+    data = working("Collecting the logs", lambda window: report.collect(title, what, run_checker(window, 120)))
+    if data is None:
+        return
+    code, _ = yad("--text-info", "--wrap", "--width=1000", "--height=640", "--button=Cancel:1", "--button=Send:0",
+                  "--text=<b>This is everything that will be sent.</b> It becomes a public issue on GitHub, where "
+                  "anyone can read it.\nLogins, tokens, email and network addresses have been blanked.",
+                  text=report.preview(data))
+    if code != 0:
+        return
+
+    def sending(window):
+        window.message("Sending to the developer")
+        window.percent(30)
+        return report.send(data)
+    sent = working("Sending the log", sending)
+    if sent is not None:
+        log(f"log sent as issue #{sent[0]}")
+        show("Sent", f"Thank you. Your log is issue #{sent[0]}:\n{sent[1]}")
 
 
 CHANNEL_LABELS = {"canary": "Canary (newest)", "nightly": "Nightly (newest)", "dev": "Development (newest)",
@@ -1414,6 +1481,7 @@ def submenu(title, text, choices):
         choice = choice.strip().splitlines()[0] if choice.strip() else ""
         if code != 0 or choice not in choices:
             return
+        log(f"opened {title} > {choice}")
         choices[choice]()
 
 
@@ -1447,6 +1515,7 @@ ACTIONS = {
     "Games": games_menu,
     "Tools": tools_menu,
     "Settings": settings,
+    "Send to the developer": send_log,
     "Uninstall Switch": uninstall,
 }
 
@@ -1535,6 +1604,8 @@ def side_picture():
 
 
 def main():
+    sys.excepthook = log_crash
+    log(f"started: {version_line()}")
     if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
         with contextlib.suppress(OSError):
             display = subprocess.run(["getLocalXDisplay"], stdout=subprocess.PIPE, text=True,
@@ -1556,6 +1627,7 @@ def main():
             if code != 0:
                 return
             if choice in ACTIONS:
+                log(f"opened {choice}")
                 ACTIONS[choice]()
             continue
         picture = side_picture()
@@ -1565,6 +1637,7 @@ def main():
         if code != 0:
             return
         if choice in ACTIONS:
+            log(f"opened {choice}")
             ACTIONS[choice]()
 
 
