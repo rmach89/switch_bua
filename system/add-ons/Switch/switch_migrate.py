@@ -28,8 +28,13 @@ ZEROS = "0" * 16
 # yuzu-family folders other add-ons used: settings and data in configs/<name> (Foclabroc's pack), data in
 # saves/switch/eden (SBUA), shared saves and mods in saves/switch/eden_citron (Foclabroc's pack, SX Mod Manager)
 YUZU_PLACES = [CONFIGS / n for n in ("yuzu", "eden", "citron", "sudachi", "suyu")] + \
-              [switch.SAVES / "eden", switch.SAVES / "eden_citron"]
-RYUJINX_PLACES = [CONFIGS / "Ryujinx", switch.SAVES / "ryujinx/bis"]
+              [switch.SAVES / "eden", switch.SAVES / "eden_citron"] + \
+              [CONFIGS / "eden-nightly/eden", switch.SAVES / "eden-nightly/eden", switch.SAVES / "citron",
+               switch.SAVES / "suyu"]  # BUA's and SBUA's
+# Ryujinx's own data folder, or its bis folder kept in saves/switch; the settings folder that goes with it
+RYUJINX_PLACES = {CONFIGS / "Ryujinx": "Ryujinx", switch.SAVES / "ryujinx/bis": "Ryujinx",
+                  CONFIGS / "Ryujinx-canary": "Ryujinx-canary", switch.SAVES / "ryujinx-canary/bis": "Ryujinx-canary",
+                  CONFIGS / "Kenji-NX": "Kenji-NX", switch.SAVES / "kenjinx/bis": "Kenji-NX"}
 MOD_PLACES = [switch.SAVES / "eden_citron/mods", switch.SAVES / "ryujinx/mods/contents",
               CONFIGS / "Ryujinx/mods/contents"]
 
@@ -137,7 +142,7 @@ def find():
         if not (bis / "user/save").is_dir() or real(bis) == real(switch.ryujinx_root("ryujinx") / "bis"):
             continue
         where = str(place).replace(str(switch.USERDATA) + "/", "")
-        home = place if place.name == "Ryujinx" else CONFIGS / "Ryujinx"
+        home = CONFIGS / RYUJINX_PLACES[place]
         home = home if home.is_dir() and real(home) not in ours() else None
         add(f"ryujinx:{place}", f"Ryujinx saves, installed updates, DLC and profiles from {where}", "ryujinx",
             bis, home=home)

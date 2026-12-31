@@ -166,7 +166,7 @@ def ryujinx_id(sdl_guid, port):
     return f"{port}-0000{text[4:]}"
 
 
-def ryujinx_pad(player, port, number, kind):
+def ryujinx_pad(player, port, number, kind, sdl):
     return {
         "left_joycon_stick": {"joystick": "Left", "invert_stick_x": False, "invert_stick_y": False,
                               "rotate90_cw": False, "stick_button": "LeftStick"},
@@ -183,7 +183,7 @@ def ryujinx_pad(player, port, number, kind):
         "right_joycon": {"button_plus": "Start", "button_r": "RightShoulder", "button_zr": "RightTrigger",
                          "button_sl": "Unbound", "button_sr": "Unbound", "button_x": "Y",
                          "button_b": "A", "button_y": "X", "button_a": "B"},
-        "version": 1, "backend": "GamepadSDL2", "id": ryujinx_id(player["guid"], port),
+        "version": 1, "backend": f"Gamepad{sdl}", "id": ryujinx_id(player["guid"], port),
         "name": player.get("name", "Gamepad"),
         "controller_type": "JoyconPair" if kind == "1" else "ProController",
         "player_index": f"Player{number + 1}",
@@ -199,7 +199,10 @@ def ryujinx(game):
         print("[pads] Config.json not made yet; controllers are set up from the next start")
         return 3
     kind = option(game, "switch_controller_type", "0")
-    old = [entry for entry in config.get("input_config", []) if entry.get("backend") == "GamepadSDL2"]
+    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+    import switch
+    sdl = switch.ryujinx_sdl(os.environ.get("SWITCH_BUILD", "ryujinx"), config)
+    old = [entry for entry in config.get("input_config", []) if str(entry.get("backend")).startswith("GamepadSDL")]
     pads, seen = [], {}
     for number, player in enumerate(players()):
         guid = (player.get("guid") or "").lower()
@@ -207,7 +210,7 @@ def ryujinx(game):
             continue
         port = seen.get(guid, 0)
         seen[guid] = port + 1
-        pad = ryujinx_pad({**player, "guid": guid}, port, len(pads), kind)
+        pad = ryujinx_pad({**player, "guid": guid}, port, len(pads), kind, sdl)
         if old:
             # keep what newer builds add to an entry (LED colours and the like), and the player's own mapping
             merged = dict(old[min(len(pads), len(old) - 1)])
@@ -219,6 +222,8 @@ def ryujinx(game):
         print("[pads] no controller from EmulationStation; the emulator's own setup stays")
         return 3
     config["input_config"] = pads
+    if "player_input_assignments" in config:  # newer builds: who plays with what, from input_config alone
+        config["player_input_assignments"] = []
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2)

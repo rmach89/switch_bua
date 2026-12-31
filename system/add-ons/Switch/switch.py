@@ -86,6 +86,8 @@ YUZU_FOLDERS = {"eden": "eden", "eden_pgo": "eden", "eden_nightly": "eden", "cit
 RYUJINX_ROOTS = {"ryujinx": CONFIG_ROOT / "Ryujinx"}
 # Other Switch add-ons' emulator and core names (Foclabroc's pack, BUA, the first switch_bua) -> our build
 OLD_NAMES = {"eden-emu": "eden", "eden-pgo": "eden_pgo", "eden-nightly": "eden_nightly",
+             "eden-nightly-emu": "eden_nightly", "ryujinx-canary-emu": "ryujinx", "ryujinx-canary": "ryujinx",
+             "kenjinx-emu": "ryujinx", "kenjinx": "ryujinx",
              "ryujinx-emu": "ryujinx", "citron-emu": "citron_neo", "sudachi-emu": "sudachi",
              "suyu-emu": "suyu", "yuzu-emu": "yuzu", "yuzu-ea": "yuzu_ea", "yuzu-early-access": "yuzu_ea"}
 # Emulator projects that offer a stable or a newer channel (Switch Manager > Settings > Emulator builds)
@@ -498,8 +500,56 @@ def move_old_content():
         f" (files already there by name: {kept})" if kept.exists() else "")
 
 
+def ryujinx_sdl(build, config=None):
+    """"SDL3" or "SDL2": what this Ryujinx is made with. It names its controllers and sound after it."""
+    folder = EMULATOR_DIR / build
+    if folder.is_dir():
+        if any(folder.rglob("*SDL3*")):
+            return "SDL3"
+        if any(folder.rglob("*SDL2*")):
+            return "SDL2"
+    return "SDL3" if (config or {}).get("audio_backend") == "SDL3" else "SDL2"
+
+
+def ryujinx_own_config(build):
+    """Ryujinx and Ryujinx (Emuendo) share one data folder but can be of different ages, and an older one throws
+    away a newer one's Config.json. Each keeps its own: the other's is put aside (Config.<build>.json) and this
+    one's put back when the build changes. Also names the sound and controllers for this build's SDL."""
+    root = ryujinx_root(build)
+    config, marker = root / "Config.json", root / "Config.build"
+    last = ""
+    with contextlib.suppress(OSError):
+        last = marker.read_text().strip()
+    if last != build and config.is_file():
+        for other in [last] if last else [b for b in FAMILY if FAMILY[b] == "ryujinx" and b != build]:
+            shutil.copy2(config, root / f"Config.{other}.json")
+        own = root / f"Config.{build}.json"
+        if last and own.is_file():
+            shutil.copy2(own, config)
+    if last != build:
+        root.mkdir(parents=True, exist_ok=True)
+        marker.write_text(build + "\n")
+    try:
+        data = json.loads(config.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return
+    sdl, changed = ryujinx_sdl(build, data), False
+    if data.get("audio_backend") in ("SDL2", "SDL3") and data["audio_backend"] != sdl:
+        data["audio_backend"], changed = sdl, True
+    for entry in data.get("input_config") or []:
+        if str(entry.get("backend")).startswith("GamepadSDL") and entry["backend"] != f"Gamepad{sdl}":
+            entry["backend"], changed = f"Gamepad{sdl}", True
+    if changed:
+        tmp = root / "Config.json.tmp"
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp, config)
+
+
 def prepare(build):
     lines = []
+    if FAMILY.get(build) == "ryujinx":
+        with contextlib.suppress(OSError, shutil.Error):
+            ryujinx_own_config(build)
     with contextlib.suppress(OSError, shutil.Error):
         moved = move_old_content()
         if moved:
@@ -773,7 +823,9 @@ def migrate_conf():
         lines = BATOCERA_CONF.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return 0
+    import switch_values
     pattern = re.compile(r'^(switch(?:\[".*"\])?)\.(emulator|core)=(.*)$')
+    choice = re.compile(r'^(switch(?:\[".*"\])?)\.(yuzu_\w+)=(\d+)$')
     changed, out = 0, []
     for line in lines:
         match = pattern.match(line)
@@ -783,6 +835,14 @@ def migrate_conf():
             if value.strip() in OLD_NAMES and build:
                 new = emulator_of(build) if key == "emulator" else build
                 line = f"{prefix}.{key}={new}"
+                changed += 1
+        # choices kept as numbers before, now by name (switch_values.py)
+        match = choice.match(line)
+        if match:
+            prefix, option, value = match.groups()
+            name = switch_values.named(option, value)
+            if name != value:
+                line = f"{prefix}.{option}={name}"
                 changed += 1
         out.append(line)
     if changed:

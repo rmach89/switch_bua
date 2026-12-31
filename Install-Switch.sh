@@ -74,6 +74,23 @@ done
 rm -f "$DEST/tools/not-root.so"   # replaced by tools/as-user.py
 rm -rf "$DEST/emulators/kenji_nx.AppImage" "$DEST/emulators/kenji_nx" "$DEST/icons/kenji_nx".{png,svg,stamp} "$DEST/manual" \
        "$APPS_USER/switch-kenji.desktop" "$APPS_SYS/switch-kenji.desktop"
+# BUA's and SBUA's own Switch add-on: add-ons/switch (this one is add-ons/Switch), its start-up line, F1 entries and
+# Batocera 44 plug-in. Its settings and saves are in configs/ and saves/switch, for Switch Manager to bring over.
+BUA_DIR="$USERDATA/system/add-ons/switch"
+if [[ -f "$BUA_DIR/switch_config.py" && ! "$BUA_DIR" -ef "$DEST" ]]; then
+    # the emulators' own values back for what was chosen in ES, as its uninstaller does
+    timeout 60 python3 "$BUA_DIR/switch_config.py" --restore >/dev/null 2>&1
+    for f in "$APPS_SYS"/switch-*.desktop "$APPS_USER"/switch-*.desktop; do   # links to these first
+        grep -qs '/add-ons/switch/' "$f" && remove_old "$f"
+    done
+    for f in "$USERDATA"/system/.local/lib/python3*/site-packages/batocera_launch_switch \
+             "$USERDATA"/system/.local/lib/python3*/site-packages/batocera_launch_switch-*.dist-info; do
+        remove_old "$f"
+    done
+    [[ -f "$CUSTOM_SH" ]] && sed -i '\|/add-ons/switch/restore-desktop.sh|d' "$CUSTOM_SH"
+    [[ -f "$USERDATA/system/batocera.conf" ]] && sed -i '/^switch\.bezel=none$/d' "$USERDATA/system/batocera.conf"
+    remove_old "$BUA_DIR"
+fi
 # the first switch_bua (switch-addon) and batocera-nx
 remove_old "$USERDATA/system/switch-addon"
 remove_old "$USERDATA/system/nx"

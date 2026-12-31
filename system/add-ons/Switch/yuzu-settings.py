@@ -8,12 +8,17 @@ A setting left on its default in ES gets back the emulator's own value, the one 
 for one game don't leak into the next. If that value is changed in the emulator's window in the meantime, the new
 value is kept.
 
-Usage: yuzu-settings.py <game>   (SWITCH_QT_CONFIG: the config file; SWITCH_SETTINGS_STATE: its state file)
+Usage: yuzu-settings.py <game>   (SWITCH_BUILD: the build; SWITCH_QT_CONFIG: its config file; SWITCH_SETTINGS_STATE:
+its state file)
 """
 import json
 import os
 import re
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import switch_values  # noqa: E402
 
 USERDATA = os.environ.get("USERDATA", "/userdata")
 BATOCERA_CONF = os.environ.get("BATOCERA_CONF", f"{USERDATA}/system/batocera.conf")
@@ -21,9 +26,10 @@ QT_CONFIG = os.environ.get("SWITCH_QT_CONFIG", "/userdata/system/.config/eden/qt
 STATE_FILE = os.path.join(os.environ.get("SWITCH_ADDON_DIR", f"{USERDATA}/system/add-ons/Switch"),
                           os.environ.get("SWITCH_SETTINGS_STATE", "settings-state-eden.json"))
 SYSTEM = "switch"
+BUILD = os.environ.get("SWITCH_BUILD", "")
 
-# ES option -> qt-config.ini (section, key). ES choice values are the emulator's own values, written unchanged.
-# An emulator that doesn't know a key simply ignores it.
+# ES option -> qt-config.ini (section, key). Choices the emulators number differently go by name in ES and through
+# switch_values.py; the others are the emulators' own values, written unchanged.
 OPTIONS = {
     "yuzu_console_mode": ("System", "use_docked_mode"),
     "yuzu_memory_layout": ("Core", "memory_layout_mode"),
@@ -211,11 +217,16 @@ def main():
 
     ini = QtIni(QT_CONFIG)
     changed = False
-    for option, (section, key) in OPTIONS.items():
+    for option, place in OPTIONS.items():
+        section, key = switch_values.KEYS.get(BUILD, {}).get(option, place)
         cur = ini.get(section, key)
         cur_value = cur[0] if cur else None
         saved = state.get(option)
         value = chosen.get(option)
+        if value is not None:
+            value = switch_values.number(BUILD, option, value)
+            if value is None:
+                print(f"[settings] {option}={chosen[option]}: {BUILD} doesn't have it; its own setting is used")
         if value is not None:
             # remember the emulator's own value, unless this is still the value written for an earlier game
             base = cur if saved is None or cur_value != saved["written"] else saved["base"]

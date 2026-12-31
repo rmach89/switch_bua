@@ -131,8 +131,11 @@ python3 "$HELPER" prepare "$BUILD" >>"$LOG" 2>&1 || true
 COMMAND=("$EXE")
 case "$(python3 "$HELPER" family "$BUILD")" in
     ryujinx) ROOT="$(python3 "$HELPER" ryujinx-root "$BUILD")"; mkdir -p "$ROOT"; COMMAND+=(--root-data-dir "$ROOT")
-             # the Emuendo build refuses to start as root (Batocera's only user): see tools/as-user.py
-             [[ "$BUILD" == ryujinx_emuendo && -f "$DEST/tools/as-user.py" ]] && COMMAND=(python3 "$DEST/tools/as-user.py" "${COMMAND[@]}") ;;
+             # Ryujinx refuses to start as root (Batocera's only user): see tools/as-user.py
+             if [[ -f "$DEST/tools/as-user.py" ]]; then
+                 [[ "$EXE" == *.AppImage ]] && export APPIMAGE_EXTRACT_AND_RUN=1
+                 COMMAND=(python3 "$DEST/tools/as-user.py" "${COMMAND[@]}")
+             fi ;;
 esac
 [[ "$WHICH" == home ]] && COMMAND+=(-f -qlaunch)
 if [[ "$EXE" == *.AppImage ]] && { [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; }; }; then

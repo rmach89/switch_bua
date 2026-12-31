@@ -1,0 +1,25 @@
+00:00:00.274 |I| Configuration LogValueChange: ResScale set to: 1
+00:00:00.289 |I| Configuration LogValueChange: ResScaleCustom set to: 1
+00:00:00.289 |I| Configuration LogValueChange: MaxAnisotropy set to: -1
+00:00:00.290 |I| Configuration LogValueChange: AspectRatio set to: Fixed16x9
+00:00:00.291 |I| Configuration LogValueChange: GraphicsBackend set to: OpenGl
+00:00:00.291 |I| Configuration LogValueChange: PreferredGpu set to: 
+00:00:00.292 |I| Configuration LogValueChange: ScalingFilterLevel set to: 80
+00:00:00.293 |I| Configuration LogValueChange: VSyncMode set to: Unbounded
+00:00:00.293 |I| Configuration LogValueChange: CustomVSyncInterval set to: 120
+00:00:00.293 |I| Configuration LogValueChange: EnableShaderCache set to: True
+00:00:00.293 |I| Configuration LogValueChange: EnableMacroHLE set to: True
+00:00:00.294 |I| Configuration LogValueChange: Language set to: AmericanEnglish
+00:00:00.295 |I| Configuration LogValueChange: Region set to: USA
+00:00:00.295 |I| Configuration LogValueChange: TimeZone set to: UTC
+00:00:00.295 |I| Configuration LogValueChange: EnableDockedMode set to: True
+00:00:00.295 |I| Configuration LogValueChange: EnablePtc set to: True
+00:00:00.296 |I| Configuration LogValueChange: EnableInternetAccess set to: True
+00:00:00.296 |I| Configuration LogValueChange: EnableFsIntegrityChecks set to: True
+00:00:00.296 |I| Configuration LogValueChange: AudioBackend set to: SDL2
+00:00:00.296 |I| Configuration LogValueChange: AudioVolume set to: 1
+00:00:00.298 |I| Configuration LogValueChange: MemoryManagerMode set to: HostMappedUnsafe
+00:00:00.299 |I| Configuration LogValueChange: DramSize set to: MemoryConfiguration8GiB
+00:00:00.299 |I| Configuration LogValueChange: UseHypervisor set to: True
+00:00:00.301 |I| Configuration LogValueChange: LdnPassphrase set to: 
+00:00:00.301 |I| Configuration LogValueChange: LdnServer set to: 

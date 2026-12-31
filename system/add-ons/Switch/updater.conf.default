@@ -11,7 +11,8 @@ auto_update=0
 #eden_arch=amd64
 
 # Sources, if a project moves. Several GitHub repos: comma separated, tried in order.
-#ryujinx_repos=ADEMOLA200/Ryujinx-Canary-Builds
+# Ryujinx comes from git.ryujinx.app; GitHub repos set here are used instead.
+#ryujinx_repos=
 # Citron Neo: comma-separated direct links to its AppImages (default: the links in citron-neo.json)
 #citron_links=
 #sudachi_repo=TechDevangelist/Sudachi-AppImage

@@ -14,6 +14,9 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
 USERDATA = os.environ.get("USERDATA", "/userdata")
 BATOCERA_CONF = os.environ.get("BATOCERA_CONF", f"{USERDATA}/system/batocera.conf")
 CONFIG = os.environ.get("SWITCH_RYUJINX_CONFIG", "/userdata/system/.config/Ryujinx/Config.json")
@@ -57,6 +60,9 @@ OPTIONS = {
     "ryujinx_audio": [("audio_backend", str)],
 }
 # VSync: newer builds have vsync_mode, older ones enable_vsync
+# Ryujinx writes these two as numbers; a name there makes it drop the whole file
+NUMBERS = {"vsync_mode": {"Switch": 0, "Unbounded": 1},
+           "dram_size": {"MemoryConfiguration4GiB": 0, "MemoryConfiguration6GiB": 1, "MemoryConfiguration8GiB": 2}}
 VSYNC = {"on": [("vsync_mode", "Switch"), ("enable_vsync", True)],
          "off": [("vsync_mode", "Unbounded"), ("enable_vsync", False)]}
 # Set on every start from EmulationStation
@@ -68,7 +74,6 @@ if os.environ.get("SWITCH_BUILD") == "ryujinx_emuendo":
 else:
     # local wireless play over the internet, as chosen in Switch Manager > Play together
     try:
-        sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
         import switch_multiplayer
         FIXED.update(switch_multiplayer.ldn_config_values())
     except Exception as error:  # noqa: BLE001  (never stop a game over it)
@@ -114,6 +119,13 @@ def wanted(chosen, config):
         if key in config:
             values[key] = value
             break
+    for key, numbers in NUMBERS.items():
+        if key in values and not isinstance(config[key], str):
+            values[key] = numbers[values[key]] if values[key] in numbers else config[key]
+    # its SDL sound is SDL2 or SDL3 depending on the build
+    if values.get("audio_backend") == "SDL2":
+        import switch
+        values["audio_backend"] = switch.ryujinx_sdl(os.environ.get("SWITCH_BUILD", "ryujinx"), config)
     return values
 
 

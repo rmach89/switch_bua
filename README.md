@@ -67,7 +67,7 @@ anyway).
 | Emulator | Builds (ES cores) | Source |
 |---|---|---|
 | **Eden** | Stable (`eden`), PGO (`eden_pgo`), Nightly (`eden_nightly`) | [stable.eden-emu.dev](https://stable.eden-emu.dev) / [nightly.eden-emu.dev](https://nightly.eden-emu.dev), else [git.eden-emu.dev](https://git.eden-emu.dev/eden-emu/eden). The Steam Deck, ROG Ally, x86-64-v3 or older-CPU build is picked for the computer. |
-| **Ryujinx** | `ryujinx` | Canary: [ADEMOLA200/Ryujinx-Canary-Builds](https://github.com/ADEMOLA200/Ryujinx-Canary-Builds/releases), else [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary). Stable: [git.ryujinx.app/ryubing/ryujinx](https://git.ryujinx.app/ryubing/ryujinx). |
+| **Ryujinx** | `ryujinx` | [git.ryujinx.app](https://git.ryujinx.app/Ryubing/Canary): the newest Canary build, or [Stable](https://git.ryujinx.app/ryubing/ryujinx) |
 | **NxEmu** | `nxemu` | [nxemu.com](https://www.nxemu.com/downloads.html): the stable release, or the development build |
 
 **Optional**, from **Switch Manager > Optional emulators**. These are no longer developed:
@@ -98,7 +98,7 @@ emulator's own window, and a game's own choice wins over the system's.
 
 | Emulators | Options |
 |---|---|
-| Eden, Citron Neo, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse |
+| Eden, Citron Neo, Sudachi, Suyu, Yuzu | console mode, memory layout, language, region; graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio; GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state; CPU accuracy, multicore, speed limit; mouse as a USB mouse. Each menu lists only what that emulator has |
 | Ryujinx | console mode, memory, language, region, audio; graphics API, resolution, VSync, aspect ratio, anti-aliasing, upscaling filter, FSR sharpness; anisotropic filtering, shader cache, texture recompression, macro HLE; PPTC cache, memory manager |
 | all | updates and DLC from `/userdata/updates_dlc/switch-content`, controllers (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), and Batocera's power mode, CPU cores, TDP, platform profile and video mode |
 
@@ -242,7 +242,8 @@ closes when the setup page says you're done). The setup:
 
 - asks for your invite code, or sends an invite request (name and email) for the host to approve;
 - installs the **Ryujinx (Emuendo)** build in `emulators/ryujinx_emuendo`, next to the regular Ryujinx, which keeps
-  updating as usual. Both use the same Ryujinx folder, so games, saves and settings are shared;
+  updating as usual. Both use the same Ryujinx folder, so games and saves are shared; each keeps its own
+  settings file;
 - points that build at the server and starts Emuendo's small background helper (a Batocera service).
 
 In EmulationStation pick **Ryujinx (Emuendo)** for those games: *Advanced game options > Emulator > ryujinx_emuendo*.

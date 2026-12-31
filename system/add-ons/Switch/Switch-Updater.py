@@ -139,7 +139,9 @@ def eden_arch():
 
 # ------------------------------------------------------------------------ network
 def request(url, accept=None):
-    headers = {"User-Agent": USER_AGENT}
+    # code servers (Forgejo) stop what says it is a browser with a check for people: there, only our own name
+    forge = urllib.parse.urlparse(url).netloc.startswith("git.")
+    headers = {"User-Agent": USER_AGENT.rsplit(" ", 1)[-1] if forge else USER_AGENT}
     if accept:
         headers["Accept"] = accept
     token = os.environ.get("GITHUB_TOKEN") or CONF.get("github_token")
@@ -269,20 +271,24 @@ def eden(kind):
 
 
 def ryujinx():
-    patterns = [r"ryujinx-canary-.*-x64\.AppImage$", r"ryujinx-.*-x64\.AppImage$", r"ryujinx-.*linux_x64\.tar\.gz$"]
+    """Ryujinx from its own server. The copy on GitHub stopped at 1.3.31 (April 2025), so it is used only when there
+    is no Ryujinx here yet and the server can't be reached; never as an update."""
+    patterns = [r"^ryujinx-.*linux_x64\.tar\.gz$", r"^ryujinx-.*-x64\.AppImage$"]
+    server = "https://git.ryujinx.app/api/v1"
     if channel("ryujinx", "canary") == "stable":
-        try:
-            return forgejo_release("https://git.ryujinx.app/api/v1", setting("ryujinx_stable_repo", "ryubing/ryujinx"),
-                                   patterns)
-        except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
-            log(f"  Ryujinx stable: {e}; using the Canary builds")
-    repos = setting("ryujinx_repos", "ADEMOLA200/Ryujinx-Canary-Builds").split(",")
+        repo = setting("ryujinx_stable_repo", "ryubing/ryujinx")
+    else:
+        repo = setting("ryujinx_canary_repo", "ryubing/canary")
+    if CONF.get("ryujinx_repos"):
+        return github_release([r.strip() for r in CONF["ryujinx_repos"].split(",") if r.strip()], patterns)
     try:
-        return github_release([r.strip() for r in repos if r.strip()], patterns)
-    except LookupError as e:
-        log(f"  {e}; trying git.ryujinx.app")
-        return forgejo_release("https://git.ryujinx.app/api/v1", setting("ryujinx_canary_repo", "Ryubing/Canary"),
-                               patterns)
+        return forgejo_release(server, repo, patterns)
+    except (LookupError, urllib.error.URLError, OSError, ValueError) as e:
+        reason = getattr(e, "reason", None) or e
+        if present("ryujinx") or "--check" in ARGS:
+            raise RuntimeError(f"git.ryujinx.app didn't give its newest build ({reason})") from e
+        log(f"  git.ryujinx.app: {reason}; installing the old 1.3.31 from GitHub until it can be reached")
+        return github_release(["ADEMOLA200/Ryujinx-Canary-Builds"], patterns)
 
 
 def batocera_v3():
@@ -529,6 +535,30 @@ def put_folder(build, unpacked):
     return backup, program.name
 
 
+def unpack_appimage(file, staging):
+    """Ryujinx runs unpacked: an AppImage can't mount itself the way it is started (tools/as-user.py)."""
+    out = staging / "unpacked"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    file.chmod(0o755)
+    environment = {k: v for k, v in os.environ.items() if k != "APPIMAGE_EXTRACT_AND_RUN"}
+    subprocess.run([str(file.resolve()), "--appimage-extract"], cwd=out, env=environment, timeout=300, check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not (out / "squashfs-root").is_dir():
+        raise RuntimeError("could not unpack the AppImage")
+    return out
+
+
+def give_to_root(folder):
+    """Started by tools/as-user.py, Ryujinx can only write files that belong to root: archives can bring others."""
+    for top, folders, files in os.walk(folder):
+        for name in [top, *(os.path.join(top, n) for n in folders + files)]:
+            with contextlib.suppress(OSError):
+                info = os.lstat(name)
+                if info.st_uid or info.st_gid:
+                    os.lchown(name, 0, 0)
+
+
 def unpack_tar(file, staging):
     out = staging / "unpacked"
     shutil.rmtree(out, ignore_errors=True)
@@ -689,7 +719,10 @@ def main():
                 continue
             file, size, sha = download(release, staging)
             kind = kind_of(file)
-            if kind == "appimage":
+            if kind == "appimage" and build == "ryujinx":
+                backup, program = put_folder(build, unpack_appimage(file, staging))
+                file.unlink(missing_ok=True)
+            elif kind == "appimage":
                 backup, program = put_appimage(build, file)
             elif kind == "tar.gz" and BUILDS[build][1] == "any":
                 backup, program = put_folder(build, unpack_tar(file, staging))
@@ -705,6 +738,10 @@ def main():
             continue
         finally:
             shutil.rmtree(staging / "unpacked", ignore_errors=True)
+        if build == "ryujinx" and os.geteuid() == 0:
+            give_to_root(EMULATOR_DIR / build)
+            for root in ("Ryujinx",):
+                give_to_root(Path(os.environ.get("USERDATA", "/userdata")) / "system/.config" / root)
         builds_state[build] = {
             "tag": release.version.split("@")[0], "release_id": release.version, "source": release.source,
             "asset": release.name, "program": program, "bytes": size, "sha256": sha,

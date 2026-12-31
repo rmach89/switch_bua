@@ -78,6 +78,13 @@ log "Program: $EXE"
 python3 "$HELPER" prepare "$BUILD" | sed 's/^/[Switch] /'
 
 PADS="$(conf_get switch_controllers)"
+export SWITCH_BUILD="$BUILD"
+# SDL's own drivers for some controllers give them other ids and button numbers than EmulationStation's, and take
+# the Steam Controller away from Batocera. The emulators turn some on by name, so each is turned off by name.
+no_hidapi() {
+    export SDL_JOYSTICK_HIDAPI="${SDL_JOYSTICK_HIDAPI:-0}" SDL_JOYSTICK_HIDAPI_STEAM="${SDL_JOYSTICK_HIDAPI_STEAM:-0}" \
+           SDL_JOYSTICK_HIDAPI_SWITCH="${SDL_JOYSTICK_HIDAPI_SWITCH:-0}" SDL_JOYSTICK_HIDAPI_JOY_CONS="${SDL_JOYSTICK_HIDAPI_JOY_CONS:-0}"
+}
 COMMAND=()
 case "$FAMILY" in
     yuzu)
@@ -94,8 +101,7 @@ case "$FAMILY" in
             else
                 python3 "$ADDON_DIR/switch-pads.py" yuzu "$ROM"
                 case $? in
-                    # the mapping uses EmulationStation's button numbers, which SDL gives without HIDAPI
-                    0) export SDL_JOYSTICK_HIDAPI=0 ;;
+                    0) no_hidapi ;;
                     3) ;;
                     *) warn "Controller setup failed; continuing with the emulator's own." ;;
                 esac
@@ -105,18 +111,22 @@ case "$FAMILY" in
     ryujinx)
         ROOT="$(python3 "$HELPER" ryujinx-root "$BUILD")"
         mkdir -p "$ROOT"
-        export SWITCH_RYUJINX_CONFIG="$ROOT/Config.json" SWITCH_SETTINGS_STATE="settings-state-$(basename "$ROOT").json" SWITCH_BUILD="$BUILD"
+        export SWITCH_RYUJINX_CONFIG="$ROOT/Config.json" SWITCH_SETTINGS_STATE="settings-state-$(basename "$ROOT").json"
+        # each build has its own Config.json (switch.py ryujinx_own_config), so its own state too
+        [[ "$BUILD" == ryujinx ]] || export SWITCH_SETTINGS_STATE="settings-state-$BUILD.json"
         log "Settings: $ROOT/Config.json"
         python3 "$ADDON_DIR/ryujinx-settings.py" "$ROM" || warn "Settings helper failed; continuing with the emulator's own."
         if [[ "$PADS" == emulator ]]; then
             log "Controllers: the emulator's own setup (CONTROLLERS is set to keep it)."
         else
-            python3 "$ADDON_DIR/switch-pads.py" ryujinx "$ROM" || true
+            python3 "$ADDON_DIR/switch-pads.py" ryujinx "$ROM" && no_hidapi
         fi
         COMMAND=("$EXE" --root-data-dir "$ROOT" --fullscreen "$ROM")
-        # the Emuendo build refuses to start as root, and Batocera runs everything as root: tools/as-user.py starts
-        # it as user 1000 in its own user namespace, where root's files are still its own
-        if [[ "$BUILD" == ryujinx_emuendo && -f "$ADDON_DIR/tools/as-user.py" ]]; then
+        # Ryujinx refuses to start as root, and Batocera runs everything as root: tools/as-user.py starts it as
+        # user 1000 in its own user namespace, where root's files are still its own. An AppImage can't be mounted
+        # there, so it unpacks itself.
+        if [[ -f "$ADDON_DIR/tools/as-user.py" ]]; then
+            [[ "$EXE" == *.AppImage ]] && export APPIMAGE_EXTRACT_AND_RUN=1
             COMMAND=(python3 "$ADDON_DIR/tools/as-user.py" "${COMMAND[@]}")
         fi ;;
     nxemu)

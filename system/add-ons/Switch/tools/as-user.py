@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Starts a program as user 1000 instead of root, for Ryujinx (Emuendo), which refuses to start as root ("Ryujinx
+"""Starts a program as user 1000 instead of root, for Ryujinx, which refuses to start as root ("Ryujinx
 is not intended to be run as administrator"). Batocera runs everything as root and has no other user.
 
 The program runs in its own user namespace, where root (uid 0) is mapped to 1000: every way of asking says "not
