@@ -675,6 +675,11 @@ def show_log():
         send_log()
 
 
+# what a report is about: a problem, or how a test went. The words go in front of the title
+REPORT_KINDS = {"Something is wrong": "", "I tested this: it works": "Test (works): ",
+                "I tested this: it's not right": "Test (not right): "}
+
+
 def send_log():
     """Send to the developer: the logs, as an issue on the add-on's repository. No GitHub account needed."""
     import switch_report as report
@@ -684,22 +689,26 @@ def send_log():
     if not available:
         show("Not available yet", "Sending logs isn't set up yet. Please try again another day.")
         return
-    code, answer = yad("--form", "--width=740", "--height=500", "--separator=\t",
+    code, answer = yad("--form", "--width=740", "--height=540", "--separator=\t",
                        "--text=<b>Send to the developer</b>\n\n"
                        "This is for problems with this add-on: installing, updating, Switch Manager, controllers, the\n"
                        "menus, or a game that doesn't start at all.\n"
                        "<b>A game that crashes, runs slowly or looks wrong</b> can't be fixed here: report it on that\n"
                        "emulator's own page.\n\n"
                        "No account is needed, and you see everything before it is sent. The title is a few words, for\n"
-                       "example: Eden doesn't open from the F1 menu.",
-                       "--field=Title", "", "--field=What happened:TXT", "", "--button=Cancel:1", "--button=Next:0")
+                       "example: Eden doesn't open from the F1 menu.\n"
+                       "Tested something? Pick how it went: hearing that it works helps too.",
+                       "--field=What is it about?:CB", "!".join(REPORT_KINDS),
+                       "--field=Title", "",
+                       "--field=What happened:TXT", "", "--button=Cancel:1", "--button=Next:0")
     if code != 0:
         return
-    title, _, what = answer.partition("\t")
+    kind, title, what = (answer.split("\t", 2) + ["", ""])[:3]
     what = what.rstrip("\t\n").replace("\\n", "\n")
     if not title.strip():
         show("Nothing was sent", "Give the log a short title.")
         return
+    title = REPORT_KINDS.get(kind, "") + title.strip()
     data = working("Collecting the logs", lambda window: report.collect(title, what, run_checker(window, 120)))
     if data is None:
         return
